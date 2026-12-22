@@ -441,7 +441,7 @@ body.tall.tree .stage {
   border-bottom: 1px solid var(--line);
 }
 body.tall:has(#form, input:focus) .stage {
-  position: static;
+  position: relative;
 }
 /* Before you join, a strip of the village is enough: making your character comes first. */
 body.tall.village:has(#form) .scroll {
