@@ -520,7 +520,7 @@ body.tall.sky #status:not(:empty) {
   display: flex;
   gap: 8px;
 }
-body:has(#form) #tools,
+body:has(#form) #add,
 body:not(.full) #add {
   display: none;
 }
