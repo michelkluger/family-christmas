@@ -126,7 +126,7 @@ const tool = (id: string, name: Icon, label: string, extra = '') =>
   `<button type="button" id="${id}" class="icon" aria-label="${label}" title="${label}" ${extra}>${icon(name)}</button>`;
 function choice(group: string, value: string, label: string, on: boolean): string {
   const swatch = value.startsWith('#');
-  return `<button type="button" id="${group}-${value.replace('#', '')}" data-${group}="${value}" aria-pressed="${on}" aria-label="${label}" title="${label}" ${swatch ? `class="dot" style="background:${value}"` : 'class="pic"'}>${swatch ? '' : (picture(group, value, look) ?? label)}</button>`;
+  return `<button type="button" id="${group}-${value.replace('#', '')}" data-${group}="${value}" aria-pressed="${on}" aria-label="${label}" title="${label}" ${swatch ? `class="dot" style="background:${value}"` : 'class="pic"'}>${swatch ? '' : (picture(group, value, look) ?? label) + (group === 'thing' ? `<span>${label}</span>` : '')}</button>`;
 }
 const choices = (title: string, group: string, options: object, current: string) =>
   `<fieldset><legend>${title}</legend><div class="row">${Object.entries(options)
@@ -154,15 +154,15 @@ const PANELS: Record<View, () => string> = {
         <div class="row">${Object.entries(ADDS)
           .map(
             ([k, l]) =>
-              `<button id="deco-${k}" class="pic" data-deco="${k}" aria-label="Add ${l.toLowerCase()}" title="Add ${l.toLowerCase()}" ${item.adds.some((a) => a.add === k) ? 'disabled' : ''}>${picture('deco', k, look)}</button>`,
+              `<button id="deco-${k}" class="pic" data-deco="${k}" aria-label="Add ${l.toLowerCase()}" title="Add ${l.toLowerCase()}" ${item.adds.some((a) => a.add === k) ? 'disabled' : ''}>${picture('deco', k, look)}<span>${l}</span></button>`,
           )
-          .join('')}${tool('done', 'done', 'Done')}</div>`;
+          .join('')}<button id="done">Done</button></div>`;
     return `<h2>Add something</h2><p>Pick one, then tap the snow. Tap a thing to decorate it.</p>
       <div class="row">${Object.entries(THINGS)
         .map(([k, l]) => choice('thing', k, l, thing === k))
         .join('')}</div>
       ${thing === 'wish' ? field('wish', 'Your wish', 60) : ''}
-      <div class="row">${tool('auto', 'dice', 'Place it for me')}${tool('undo', 'undo', 'Undo mine')}</div>`;
+      <div class="row"><button id="auto">Place it for me</button><button id="undo">Undo mine</button></div>`;
   },
   quilt() {
     const q = square ?? mine()!.square;
@@ -173,10 +173,10 @@ const PANELS: Record<View, () => string> = {
     const o = s.ornaments.find((x) => x.id === seen);
     return `${o ? `<h2>${esc(nameOf(s, o.by))}'s memory</h2><p>“${esc(o.text)}”</p>` : ''}<h2>Make an ornament</h2><p>Write a memory, then tap the tree. Tap any ornament to read it.</p>
       ${choices('Shape', 'shape', SHAPES, ornament.shape)}${choices('Colour', 'paint', INKS, ornament.paint)}${field('memory', 'A family memory', 60)}
-      <div class="row">${tool('hang', 'dice', 'Hang it for me')}${tool('undo', 'undo', 'Undo mine')}</div>`;
+      <div class="row"><button id="hang">Hang it for me</button><button id="undo">Undo mine</button></div>`;
   },
   sky: () => `<h2>Draw a constellation</h2><p>Tap stars one by one to join them, then give your shape a name.</p>${field('starname', 'Its name', 24)}
-    <div class="row">${tool('keep', 'done', 'Keep it in the sky')}${tool('clear', 'clear', 'Clear my line')}${tool('undo', 'undo', 'Undo mine')}</div>`,
+    <div class="row"><button id="keep">Keep it in the sky</button><button id="clear">Clear my line</button><button id="undo">Undo mine</button></div>`,
 };
 
 function panel(): string {
@@ -188,7 +188,7 @@ function panel(): string {
     (store.live
       ? ''
       : `<h2>See it grow</h2><p>Practice mode: sample visitors stand in for your family.</p><div class="row"><button class="go" id="visit" ${everyone ? 'disabled' : ''}>${everyone ? 'Everyone is here' : 'Next family member visits'}</button></div>`) +
-    `<h2>You</h2><div class="row"><button id="edit" class="pic" aria-label="Change my look" title="Change my look">${picture('look-hat', mine()!.hat, mine()!)}</button></div>`
+    `<h2>You</h2><div class="row"><button id="edit">Change my look</button></div>`
   );
 }
 
@@ -215,7 +215,8 @@ function draw(fresh: string | null = null, keepPanel = false): void {
     $(id).setAttribute('aria-label', label);
   };
   show('grow', full ? 'close' : 'grow', full ? 'Close full screen' : 'Full screen');
-  show('add', sheet ? 'done' : 'add', sheet ? 'Hide the buttons' : 'Add something');
+  show('add', 'add', 'Add something');
+  if (sheet) $('add').textContent = 'Hide';
   $('add').setAttribute('aria-expanded', String(sheet));
   scene.setAttribute('preserveAspectRatio', full ? 'xMidYMid meet' : 'xMidYMax slice');
   scene.setAttribute('class', STEPS.map((step, i) => (n >= step ? `s${i + 1}` : '')).join(' ') + (tall ? ' tall' : ''));

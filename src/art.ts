@@ -13,7 +13,6 @@ import {
   type State,
   type Thing,
 } from './rules.ts';
-import { icon } from './icons.ts';
 
 export const esc = (text: string) => text.replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 
@@ -87,7 +86,7 @@ export function picture(group: string, value: string, look: Looks): string | nul
   if (group === 'shape') return small('-24 -24 48 48', SHAPE[value as Shape]);
   if (group === 'look-hair') return small('-27 -100 54 54', person({ ...look, hat: 'none', hair: value as Looks['hair'] }));
   if (group === 'look-hat') return small('-27 -100 54 54', person({ ...look, hat: value as Looks['hat'] }));
-  if (group === 'look-pet') return value === 'none' ? icon('close') : small('12 -38 44 44', pets[value as Looks['pet']]);
+  if (group === 'look-pet') return value === 'none' ? null : small('12 -38 44 44', pets[value as Looks['pet']]);
   return null;
 }
 

@@ -682,17 +682,19 @@ body.full:has(#panel input:focus) #panel > :not(label, .say) {
 .pic {
   display: inline-grid;
   place-items: center;
-  width: 48px;
+  min-width: 48px;
   height: 48px;
-  padding: 0;
+  padding: 0 8px;
 }
 .icon svg {
   width: 26px;
   height: 26px;
 }
 .pic {
-  width: 56px;
-  height: 56px;
+  min-width: 56px;
+  height: auto;
+  min-height: 56px;
+  padding: 4px;
   background: #c9dfdc;
   overflow: hidden;
 }
@@ -741,9 +743,13 @@ nav svg {
   height: 24px;
   flex: none;
 }
-/* On phones only the open picture shows its name. */
+/* Small screens have room for the word or the icon: the word is clearer. */
 @media (max-width: 760px), (orientation: landscape) and (max-height: 500px) {
-  nav a:not([aria-current]) span {
+  nav svg {
     display: none;
   }
+}
+.pic span {
+  font-size: 13px;
+  line-height: 1.2;
 }
