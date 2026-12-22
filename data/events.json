@@ -1,4 +1,20 @@
-{"events": [],
+{"events": [
+{"id":"9a32d8a5-4c08-4c4d-8ffb-33ce15f5358a","who":"c1a56df5-daa1-4e4d-8d57-64cf8537ce90","kind":"join","name":"Michel","skin":"#e0ac84","hair":"short","tint":"#7c4a2a","hat":"santa","sweater":"#c4262e","pet":"cat"},
+{"id":"ac8b9fd7-fcb6-45e0-a962-710363095954","who":"c1a56df5-daa1-4e4d-8d57-64cf8537ce90","kind":"place","thing":"house","x":278,"y":427,"text":""},
+{"id":"5137e194-1b8d-4948-b019-5466a946df8e","who":"c1a56df5-daa1-4e4d-8d57-64cf8537ce90","kind":"square","cloth":"#1f5c3c","motif":"tree","ink":"#ffffff"},
+{"id":"cc30bb61-a28b-4f32-9773-e5237a4959b3","who":"c1a56df5-daa1-4e4d-8d57-64cf8537ce90","kind":"hang","x":585,"y":147,"shape":"star","paint":"#c4262e","text":"Hello"},
+{"id":"d7388bba-4cde-457c-976f-6f66c8f7bba6","who":"c1a56df5-daa1-4e4d-8d57-64cf8537ce90","kind":"hang","x":551,"y":445,"shape":"star","paint":"#c4262e","text":"Mdmd"},
+{"id":"0f0e2aba-1188-4d13-b162-8db9aaaf3c29","who":"c1a56df5-daa1-4e4d-8d57-64cf8537ce90","kind":"draw","pts":[27,5,4,7,6,5],"name":"Sirius"},
+{"id":"e4385362-1b60-4b76-a490-ce09c2461a33","who":"c1a56df5-daa1-4e4d-8d57-64cf8537ce90","kind":"draw","pts":[19,35,33,19],"name":"Saturno"},
+{"id":"c2acb999-7ad7-4091-a254-8c0de79deffa","who":"c1a56df5-daa1-4e4d-8d57-64cf8537ce90","kind":"place","thing":"snowman","x":109,"y":447,"text":""},
+{"id":"7b504f5c-251b-4ced-b1d2-b7219d5293a3","who":"c1a56df5-daa1-4e4d-8d57-64cf8537ce90","kind":"undo","on":"c2acb999-7ad7-4091-a254-8c0de79deffa"},
+{"id":"b29b3b84-e244-41bf-8dfe-2733d1408c9e","who":"c1a56df5-daa1-4e4d-8d57-64cf8537ce90","kind":"undo","on":"ac8b9fd7-fcb6-45e0-a962-710363095954"},
+{"id":"c77b239f-0e2a-4e95-90c3-1d74f86a284d","who":"c1a56df5-daa1-4e4d-8d57-64cf8537ce90","kind":"place","thing":"house","x":887,"y":307,"text":""},
+{"id":"33c0a795-d027-4562-9fd9-6a61f6d86bba","who":"c1a56df5-daa1-4e4d-8d57-64cf8537ce90","kind":"place","thing":"house","x":1028,"y":401,"text":""},
+{"id":"0dac4048-1efb-447c-9920-2f2f18d08e5a","who":"c1a56df5-daa1-4e4d-8d57-64cf8537ce90","kind":"place","thing":"lantern","x":214,"y":416,"text":""},
+{"id":"97331255-9f5d-4726-8e2d-cad6a12808c3","who":"c1a56df5-daa1-4e4d-8d57-64cf8537ce90","kind":"place","thing":"lantern","x":603,"y":420,"text":""},
+{"id":"e93bbd5b-07d1-4f72-acde-cbb405cb1f01","who":"c1a56df5-daa1-4e4d-8d57-64cf8537ce90","kind":"place","thing":"wish","x":962,"y":374,"text":"a Merry Christmas and a happy new year"}
+],
 "rejected": [
 "setup-check-1"
 ]}
