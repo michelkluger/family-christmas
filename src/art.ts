@@ -13,6 +13,7 @@ import {
   type State,
   type Thing,
 } from './rules.ts';
+import { icon } from './icons.ts';
 
 export const esc = (text: string) => text.replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 
@@ -73,6 +74,23 @@ const SPOTS: [number, number][] = [
   [700, 495],
   [520, 495],
 ];
+/** Small pictures for the buttons. */
+const small = (box: string, markup: string) => `<svg viewBox="${box}" aria-hidden="true" fill="currentColor">${markup}</svg>`;
+export function picture(group: string, value: string, look: Looks): string | null {
+  if (group === 'thing') {
+    const size = SIZE[value as Thing][0] + 8;
+    return small(`${-size / 2} ${4 - size} ${size} ${size}`, ART[value as Thing]);
+  }
+  if (group === 'deco')
+    return small({ star: '-18 -114 36 36', bow: '-16 -51 32 32', lights: '-27 -60 54 54' }[value as Add], extra(value as Add, 'tree'));
+  if (group === 'motif') return small('-72 -72 144 144', MOTIF[value as Motif]);
+  if (group === 'shape') return small('-24 -24 48 48', SHAPE[value as Shape]);
+  if (group === 'look-hair') return small('-27 -100 54 54', person({ ...look, hat: 'none', hair: value as Looks['hair'] }));
+  if (group === 'look-hat') return small('-27 -100 54 54', person({ ...look, hat: value as Looks['hat'] }));
+  if (group === 'look-pet') return value === 'none' ? icon('close') : small('12 -38 44 44', pets[value as Looks['pet']]);
+  return null;
+}
+
 /** People standing in rows; whoever is further back is drawn first. */
 const crowd = (people: Person[], scale: number, spot: (i: number) => [number, number]) =>
   people
@@ -302,7 +320,7 @@ export function skyPicture(s: State, line: number[], tall: boolean): Picture {
   const lit = new Set([...s.sky.flatMap((c) => c.pts), ...line]),
     pl = (p: number[]) => p.map((i) => starAt(i, tall).join()).join(' ');
   const [wide, high] = tall ? [600, 785 + extraRows(n)] : [1200, 560];
-  const [mx, my, mr] = tall ? [38, 395, 26] : [1140, 62, 36];
+  const [mx, my, mr] = tall ? [38, 395, 26] : [930, 52, 30];
   const label = (c: State['sky'][number]) => {
     const middle = c.pts.reduce((a, i) => a + starAt(i, tall)[0], 0) / c.pts.length;
     const half = tall ? c.name.length * 6.5 + 8 : 0;

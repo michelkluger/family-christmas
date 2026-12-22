@@ -55,8 +55,8 @@
           <g id="far">
             <rect width="1200" height="560" fill="url(#sky)" />
             <g id="stars" fill="#f3faf6"></g>
-            <circle cx="985" cy="105" r="42" fill="#fbf3dc" />
-            <path d="M985 63a42 42 0 0 1 0 84a58 58 0 0 0 0-84" fill="#e6d9b6" />
+            <circle cx="620" cy="145" r="42" fill="#fbf3dc" />
+            <path d="M620 103a42 42 0 0 1 0 84a58 58 0 0 0 0-84" fill="#e6d9b6" />
             <g id="aurora" fill="url(#au)">
               <path d="M0 70Q150 10 300 80T600 70T900 90T1200 80V210Q900 170 600 220T300 220T0 210Z" />
               <path d="M0 60Q250 0 480 60T1200 50V190Q950 130 700 180T0 150Z" opacity=".7" />
@@ -96,17 +96,16 @@
         ><svg id="board" viewBox="0 0 1200 560" preserveAspectRatio="xMidYMid meet" role="group" hidden></svg>
       </div>
       <div id="tools">
-        <button id="add" aria-expanded="false">Add</button>
-        <button id="grow">Full screen</button>
+        <button id="add" class="icon" aria-expanded="false"></button>
+        <button id="grow" class="icon"></button>
       </div>
       <p id="turn">
-        <svg viewBox="0 0 48 48" width="40" height="40" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="40" height="40" role="img" aria-label="Turn your phone sideways for a bigger village">
           <g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
             <path d="M31 5a20 20 0 0 1 12 14M43 10v9h-9" />
             <rect class="phone" x="15" y="9" width="18" height="30" rx="4" />
           </g>
         </svg>
-        Turn your phone sideways for a bigger village
       </p>
       <p id="status" role="status"></p>
     </div>

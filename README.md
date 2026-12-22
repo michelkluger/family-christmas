@@ -18,6 +18,8 @@ A family makes four pictures together: a village, a quilt, a tree and a night sk
 
 Anyone with the page address can add art. There is no login.
 
+The microphone button uses the browser's own speech recognition, which may send the sound to Google or Apple to turn it into text. The game keeps only the text.
+
 ## How saving works
 
 1. The page drops each change in a small mailbox, a Cloudflare Worker (`mailbox/`). Open pages look there every 5 seconds.

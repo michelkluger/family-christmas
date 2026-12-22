@@ -23,7 +23,8 @@ import {
   type State,
   type Thing,
 } from './rules.ts';
-import { esc, fromTall, patch, person, quiltPicture, scenery, skyPicture, starAt, treePicture, villagePicture } from './art.ts';
+import { esc, fromTall, patch, person, picture, quiltPicture, scenery, skyPicture, starAt, treePicture, villagePicture } from './art.ts';
+import { icon, type Icon } from './icons.ts';
 import { nextVisit } from './samples.ts';
 import * as store from './store.ts';
 
@@ -66,6 +67,20 @@ let square: { cloth: Ink; motif: Motif; ink: Ink } | null = null;
 let line: number[] = [];
 const typed: Record<string, string> = { name: '', wish: '', memory: '', starname: '' };
 
+// The phone's own speech recognition: free, but the browser may send the sound to Google or Apple to turn it into text.
+type Listener = {
+  lang: string;
+  interimResults: boolean;
+  onresult: (event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
+  onerror: (event: { error: string }) => void;
+  onend: () => void;
+  start(): void;
+  stop(): void;
+};
+type SpeechWindow = { SpeechRecognition?: new () => Listener; webkitSpeechRecognition?: new () => Listener };
+const Speech = (window as SpeechWindow).SpeechRecognition ?? (window as SpeechWindow).webkitSpeechRecognition;
+let hearing: { id: string; ear: Listener } | null = null;
+
 const mine = () => s.people.find((p) => p.id === store.me);
 const say = (text: string) => ($('status').textContent = text);
 
@@ -107,16 +122,18 @@ function update(lost = 0): void {
   else drawSaving();
 }
 
+const tool = (id: string, name: Icon, label: string, extra = '') =>
+  `<button type="button" id="${id}" class="icon" aria-label="${label}" title="${label}" ${extra}>${icon(name)}</button>`;
 function choice(group: string, value: string, label: string, on: boolean): string {
   const swatch = value.startsWith('#');
-  return `<button type="button" id="${group}-${value.replace('#', '')}" data-${group}="${value}" aria-pressed="${on}" ${swatch ? `class="dot" style="background:${value}" aria-label="${label}" title="${label}"` : ''}>${swatch ? '' : label}</button>`;
+  return `<button type="button" id="${group}-${value.replace('#', '')}" data-${group}="${value}" aria-pressed="${on}" aria-label="${label}" title="${label}" ${swatch ? `class="dot" style="background:${value}"` : 'class="pic"'}>${swatch ? '' : (picture(group, value, look) ?? label)}</button>`;
 }
 const choices = (title: string, group: string, options: object, current: string) =>
   `<fieldset><legend>${title}</legend><div class="row">${Object.entries(options)
     .map(([v, l]) => choice(group, v, l as string, v === current))
     .join('')}</div></fieldset>`;
 const field = (id: string, label: string, max: number) =>
-  `<label for="${id}"><b>${label}</b></label><input type="text" id="${id}" maxlength="${max}" autocomplete="off" value="${esc(typed[id] ?? '')}">`;
+  `<label for="${id}"><b>${label}</b></label><div class="say"><input type="text" id="${id}" maxlength="${max}" autocomplete="off" enterkeyhint="done" value="${esc(typed[id] ?? '')}">${Speech ? tool(`mic-${id}`, 'mic', 'Speak instead of typing', `data-mic="${id}" aria-pressed="${hearing?.id === id}"`) : ''}</div>`;
 
 function characterPanel(): string {
   const others = editing ? [] : s.people.filter((p) => store.live || !p.id.startsWith('sample-'));
@@ -137,15 +154,15 @@ const PANELS: Record<View, () => string> = {
         <div class="row">${Object.entries(ADDS)
           .map(
             ([k, l]) =>
-              `<button id="deco-${k}" data-deco="${k}" ${item.adds.some((a) => a.add === k) ? 'disabled' : ''}>Add ${l.toLowerCase()}</button>`,
+              `<button id="deco-${k}" class="pic" data-deco="${k}" aria-label="Add ${l.toLowerCase()}" title="Add ${l.toLowerCase()}" ${item.adds.some((a) => a.add === k) ? 'disabled' : ''}>${picture('deco', k, look)}</button>`,
           )
-          .join('')}<button id="done">Done</button></div>`;
-    return `<h2>Add something</h2><p>Pick one, then tap the snow. Tap anything already there to decorate it.</p>
+          .join('')}${tool('done', 'done', 'Done')}</div>`;
+    return `<h2>Add something</h2><p>Pick one, then tap the snow. Tap a thing to decorate it.</p>
       <div class="row">${Object.entries(THINGS)
         .map(([k, l]) => choice('thing', k, l, thing === k))
         .join('')}</div>
       ${thing === 'wish' ? field('wish', 'Your wish', 60) : ''}
-      <div class="row"><button id="auto">Place it for me</button><button id="undo">Undo mine</button></div>`;
+      <div class="row">${tool('auto', 'dice', 'Place it for me')}${tool('undo', 'undo', 'Undo mine')}</div>`;
   },
   quilt() {
     const q = square ?? mine()!.square;
@@ -156,10 +173,10 @@ const PANELS: Record<View, () => string> = {
     const o = s.ornaments.find((x) => x.id === seen);
     return `${o ? `<h2>${esc(nameOf(s, o.by))}'s memory</h2><p>“${esc(o.text)}”</p>` : ''}<h2>Make an ornament</h2><p>Write a memory, then tap the tree. Tap any ornament to read it.</p>
       ${choices('Shape', 'shape', SHAPES, ornament.shape)}${choices('Colour', 'paint', INKS, ornament.paint)}${field('memory', 'A family memory', 60)}
-      <div class="row"><button id="hang">Hang it for me</button><button id="undo">Undo mine</button></div>`;
+      <div class="row">${tool('hang', 'dice', 'Hang it for me')}${tool('undo', 'undo', 'Undo mine')}</div>`;
   },
   sky: () => `<h2>Draw a constellation</h2><p>Tap stars one by one to join them, then give your shape a name.</p>${field('starname', 'Its name', 24)}
-    <div class="row"><button id="keep">Keep it in the sky</button><button id="clear">Clear my line</button><button id="undo">Undo mine</button></div>`,
+    <div class="row">${tool('keep', 'done', 'Keep it in the sky')}${tool('clear', 'clear', 'Clear my line')}${tool('undo', 'undo', 'Undo mine')}</div>`,
 };
 
 function panel(): string {
@@ -171,7 +188,7 @@ function panel(): string {
     (store.live
       ? ''
       : `<h2>See it grow</h2><p>Practice mode: sample visitors stand in for your family.</p><div class="row"><button class="go" id="visit" ${everyone ? 'disabled' : ''}>${everyone ? 'Everyone is here' : 'Next family member visits'}</button></div>`) +
-    '<h2>You</h2><div class="row"><button id="edit">Change my look</button></div>'
+    `<h2>You</h2><div class="row"><button id="edit" class="pic" aria-label="Change my look" title="Change my look">${picture('look-hat', mine()!.hat, mine()!)}</button></div>`
   );
 }
 
@@ -192,8 +209,13 @@ function draw(fresh: string | null = null, keepPanel = false): void {
   // The buttons go to the side the chosen thing is not on.
   const on = { tall, full, sheet: full && sheet, spun: spun(), flip: view === 'village' && !!item && item.x > 600 };
   document.body.className = [view, ...Object.entries(on).flatMap(([name, yes]) => (yes ? name : []))].join(' ');
-  $('grow').textContent = full ? 'Close' : 'Full screen';
-  $('add').textContent = sheet ? 'Hide' : 'Add';
+  const show = (id: string, name: Icon, label: string) => {
+    $(id).innerHTML = icon(name);
+    $(id).title = label;
+    $(id).setAttribute('aria-label', label);
+  };
+  show('grow', full ? 'close' : 'grow', full ? 'Close full screen' : 'Full screen');
+  show('add', sheet ? 'done' : 'add', sheet ? 'Hide the buttons' : 'Add something');
   $('add').setAttribute('aria-expanded', String(sheet));
   scene.setAttribute('preserveAspectRatio', full ? 'xMidYMid meet' : 'xMidYMax slice');
   scene.setAttribute('class', STEPS.map((step, i) => (n >= step ? `s${i + 1}` : '')).join(' ') + (tall ? ' tall' : ''));
@@ -210,7 +232,10 @@ function draw(fresh: string | null = null, keepPanel = false): void {
   board.setAttribute('aria-label', VIEWS[view]);
 
   $('nav').innerHTML = Object.entries(VIEWS)
-    .map(([k, l]) => `<a id="nav-${k}" href="#${k}" ${k === view ? 'aria-current="page"' : ''}>${l}</a>`)
+    .map(
+      ([k, l]) =>
+        `<a id="nav-${k}" href="#${k}" aria-label="${l}" ${k === view ? 'aria-current="page"' : ''}>${icon(k as Icon)}<span>${l}</span></a>`,
+    )
     .join('');
   $('count').textContent = n ? `${n} ${n === 1 ? 'person is' : 'people are'} here` : 'Four pictures, waiting for a family';
   if (!keepPanel) $('panel').innerHTML = panel();
@@ -233,22 +258,46 @@ function draw(fresh: string | null = null, keepPanel = false): void {
   }
 }
 
-/** Fills the screen. iPhones have no real full screen for pages, so the page covers itself and the rest is a bonus. */
+/** Fills the page, not the browser's own full screen: that one always shows a "how to exit" message, and iPhones lack it. */
 function grow(on: boolean): void {
   if (full === on) return;
   full = on;
   sheet = false;
   selected = null;
   draw();
-  if (!on) {
-    if (document.fullscreenElement) void document.exitFullscreen();
-    return;
-  }
-  const turn = screen.orientation as ScreenOrientation & { lock?: (to: string) => Promise<void> };
-  document.documentElement
-    .requestFullscreen?.()
-    .then(() => (view === 'village' && matchMedia('(pointer: coarse)').matches ? turn.lock?.('landscape') : undefined))
-    .catch(() => {});
+}
+/** In full screen, the words are done, so uncover the picture. */
+function ready(id: string): void {
+  const text = typed[id]?.trim();
+  if (!full || !text || (id !== 'wish' && id !== 'memory')) return draw();
+  say(`“${text}” Now tap the ${id === 'wish' ? 'snow' : 'tree'}.`);
+  showSheet(false);
+}
+function listen(id: string): void {
+  if (hearing) return hearing.ear.stop();
+  const ear = new Speech!();
+  let failed = false;
+  ear.lang = navigator.language;
+  ear.interimResults = true;
+  ear.onresult = ({ results }) => {
+    const input = $<HTMLInputElement>(id);
+    const text = Array.from(results, (r) => r[0]!.transcript).join('');
+    typed[id] = text.trim().slice(0, input?.maxLength ?? 60);
+    if (input) input.value = typed[id]!;
+  };
+  ear.onerror = ({ error }) => {
+    failed = true;
+    say(error === 'not-allowed' ? 'Allow the microphone to speak, or type instead.' : 'I did not catch that. Try again, or type.');
+  };
+  ear.onend = () => {
+    hearing = null;
+    if (failed) draw();
+    else ready(id);
+  };
+  hearing = { id, ear };
+  say('Listening...');
+  ear.start();
+  draw();
 }
 function showSheet(on: boolean): void {
   sheet = on;
@@ -262,7 +311,7 @@ function place(x: number, y: number): void {
     showSheet(false);
   } else if (thing === 'wish' && !typed.wish?.trim()) {
     showSheet(true);
-    $('wish')?.focus();
+    if (!full) $('wish')?.focus();
   }
 }
 function placeForMe(): void {
@@ -290,7 +339,7 @@ function hang(x: number, y: number): void {
     showSheet(false);
   } else if (!typed.memory?.trim()) {
     showSheet(true);
-    $('memory')?.focus();
+    if (!full) $('memory')?.focus();
   }
 }
 function undo(): void {
@@ -427,6 +476,7 @@ document.addEventListener('click', (event) => {
   sure = false;
   const run = BUTTONS[button.id];
   if (run) return run();
+  if (d.mic) return listen(d.mic);
   const part = (Object.keys(LOOKS) as (keyof Looks)[]).find((k) => button.id.startsWith(`look-${k}-`));
   if (part) look = { ...look, [part]: button.getAttribute(`data-look-${part}`) };
   else if (d.thing) {
@@ -525,9 +575,11 @@ sideways.addEventListener('change', () => {
 });
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') grow(false);
-});
-document.addEventListener('fullscreenchange', () => {
-  if (!document.fullscreenElement) grow(false);
+  const input = event.target;
+  if (event.key === 'Enter' && input instanceof HTMLInputElement && !input.form) {
+    input.blur();
+    ready(input.id);
+  }
 });
 route();
 if (store.live) {
