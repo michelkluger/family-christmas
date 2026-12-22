@@ -362,7 +362,7 @@ export function replay(changes: Change[]): State {
   return s;
 }
 
-/** Adds submitted batches (the text of each GitHub issue) to the database. Repeats are ignored. */
+/** Adds submitted batches (the text of each mailbox message) to the database. Repeats are ignored. */
 export function merge(data: Data, batches: string[]): Data {
   const events = [...data.events];
   const rejected = [...data.rejected];

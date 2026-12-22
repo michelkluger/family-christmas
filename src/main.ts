@@ -23,7 +23,7 @@ import {
   type State,
   type Thing,
 } from './rules.ts';
-import { esc, person, quiltPicture, scenery, skyPicture, treePicture, villagePicture } from './art.ts';
+import { esc, fromTall, patch, person, quiltPicture, scenery, skyPicture, starAt, treePicture, villagePicture } from './art.ts';
 import { nextVisit } from './samples.ts';
 import * as store from './store.ts';
 
@@ -42,6 +42,11 @@ const LOOK_NAMES: Record<keyof Looks, string> = {
 const $ = <T extends Element = HTMLElement>(id: string) => document.getElementById(id) as unknown as T;
 const board = $<SVGSVGElement>('board');
 const scene = $<SVGSVGElement>('scene');
+
+const narrow = matchMedia('(max-width: 760px)');
+const sideways = matchMedia('(orientation: landscape) and (max-height: 500px)');
+/** Phones held upright get tall pictures, so nothing scrolls sideways. */
+const isTall = () => narrow.matches && !sideways.matches;
 
 let s: State = replay(store.changes());
 let view: View = 'village';
@@ -139,8 +144,8 @@ const PANELS: Record<View, () => string> = {
   },
   quilt() {
     const q = square ?? mine()!.square;
-    return `<h2>Sew your square</h2>${choices('Cloth', 'cloth', INKS, q.cloth)}${choices('Shape', 'motif', MOTIFS, q.motif)}${choices('Shape colour', 'ink', INKS, q.ink)}
-      <div class="row"><button class="go" id="sew" ${square ? '' : 'disabled'}>Sew it in</button></div>`;
+    return `<h2>Sew your square</h2><div class="maker"><svg viewBox="0 0 230 230" role="img" aria-label="Your square">${patch({ ...mine()!, square: q }, 0, 0, true)}</svg><div>${choices('Cloth', 'cloth', INKS, q.cloth)}${choices('Shape', 'motif', MOTIFS, q.motif)}${choices('Shape colour', 'ink', INKS, q.ink)}
+      <div class="row"><button class="go" id="sew" ${square ? '' : 'disabled'}>Sew it in</button></div></div></div>`;
   },
   tree() {
     const o = s.ornaments.find((x) => x.id === seen);
@@ -176,12 +181,19 @@ function draw(fresh: string | null = null, keepPanel = false): void {
 
   scene.toggleAttribute('hidden', view !== 'village');
   board.toggleAttribute('hidden', view === 'village');
-  scene.setAttribute('class', STEPS.map((step, i) => (n >= step ? `s${i + 1}` : '')).join(' '));
-  $('live').innerHTML = villagePicture(s, selected, fresh);
+  const tall = isTall();
+  document.body.className = `${view} ${tall ? 'tall' : ''}`;
+  scene.setAttribute('class', STEPS.map((step, i) => (n >= step ? `s${i + 1}` : '')).join(' ') + (tall ? ' tall' : ''));
+  scene.setAttribute('viewBox', tall ? '0 0 600 590' : '0 0 1200 560');
+  $('live').innerHTML = villagePicture(s, selected, fresh, tall);
   const me = mine();
   const preview = square && me ? { ...s, people: s.people.map((p) => (p === me ? { ...p, square: square! } : p)) } : s;
-  board.innerHTML =
-    view === 'quilt' ? quiltPicture(preview) : view === 'tree' ? treePicture(s, seen) : view === 'sky' ? skyPicture(s, line) : '';
+  if (view !== 'village') {
+    const [box, markup] =
+      view === 'quilt' ? quiltPicture(preview, tall) : view === 'tree' ? treePicture(s, seen, tall) : skyPicture(s, line, tall);
+    board.setAttribute('viewBox', box);
+    board.innerHTML = markup;
+  }
   board.setAttribute('aria-label', VIEWS[view]);
 
   $('nav').innerHTML = Object.entries(VIEWS)
@@ -208,18 +220,11 @@ function draw(fresh: string | null = null, keepPanel = false): void {
   }
 }
 
-/** On a phone only part of the picture fits, so slide to x when it is out of sight. */
-function reveal(x: number): void {
-  const box = document.querySelector('.scroll')!;
-  const at = (x / 1200) * box.scrollWidth;
-  if (at < box.scrollLeft + 30 || at > box.scrollLeft + box.clientWidth - 30) box.scrollLeft = at - box.clientWidth / 2;
-}
 function place(x: number, y: number): void {
   if (act({ kind: 'place', thing, x, y, text: typed.wish ?? '' }, 'Added. Tap anything in the village to decorate it.')) {
     if (thing === 'wish') typed.wish = '';
     selected = null;
     draw();
-    reveal(x);
   } else if (thing === 'wish' && !typed.wish?.trim()) $('wish')?.focus();
 }
 function placeForMe(): void {
@@ -245,7 +250,6 @@ function hang(x: number, y: number): void {
     typed.memory = '';
     seen = null;
     draw();
-    reveal(x);
   } else if (!typed.memory?.trim()) $('memory')?.focus();
 }
 function undo(): void {
@@ -273,8 +277,11 @@ async function download(): Promise<void> {
   const copy = (view === 'village' ? scene : board).cloneNode(true) as SVGSVGElement;
   copy.removeAttribute('id');
   copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  copy.setAttribute('width', '2400');
-  copy.setAttribute('height', '1120');
+  const box = copy.viewBox.baseVal;
+  const zoom = 2400 / Math.max(box.width, box.height);
+  const [width, height] = [Math.round(box.width * zoom), Math.round(box.height * zoom)];
+  copy.setAttribute('width', String(width));
+  copy.setAttribute('height', String(height));
   // An SVG file cannot see the page's stylesheet or shared colours, so carry them along.
   const css = [...document.styleSheets]
     .filter((sheet) => sheet.href?.startsWith(location.origin))
@@ -288,8 +295,8 @@ async function download(): Promise<void> {
   try {
     await image.decode();
     const canvas = document.createElement('canvas');
-    canvas.width = 2400;
-    canvas.height = 1120;
+    canvas.width = width;
+    canvas.height = height;
     canvas.getContext('2d')!.drawImage(image, 0, 0);
     const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
     if (!blob) throw new Error('No picture');
@@ -417,7 +424,10 @@ function touch(event: MouseEvent | KeyboardEvent): void {
   let hit = target.closest<SVGElement>('[data-item],[data-orn],[data-star]');
   // Stars are small under a finger, so a tap picks the nearest one. A keyboard "click" has no position.
   if (view === 'sky' && p && event.detail) {
-    const far = STARS.map(([x, y]) => Math.hypot(x - p.x, y - p.y));
+    const far = STARS.map((_, i) => {
+      const [x, y] = starAt(i, isTall());
+      return Math.hypot(x - p.x, y - p.y);
+    });
     const near = Math.min(...far);
     hit = near < 60 ? $<SVGElement>(`star-${far.indexOf(near)}`) : null;
   }
@@ -438,8 +448,10 @@ function touch(event: MouseEvent | KeyboardEvent): void {
     return draw();
   }
   if (!p) return;
-  if (view === 'village') place(Math.max(0, Math.min(1200, p.x)), Math.max(0, Math.min(560, p.y)));
-  else if (target.closest('.hang')) hang(p.x, p.y);
+  if (view === 'village') {
+    const [x, y] = isTall() ? fromTall(p.x, p.y) : [p.x, p.y];
+    place(Math.max(0, Math.min(1200, x)), Math.max(0, Math.min(560, y)));
+  } else if (target.closest('.hang')) hang(p.x, p.y);
 }
 for (const svg of [scene, board]) {
   svg.addEventListener('click', touch);
@@ -452,16 +464,11 @@ function route(): void {
   square = null;
   say('');
   draw();
-  center();
-}
-function center(): void {
-  const box = document.querySelector('.scroll')!;
-  box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2;
 }
 
 for (const [id, art] of Object.entries(scenery())) $(id).innerHTML = art;
 addEventListener('hashchange', route);
-addEventListener('load', center); // the stylesheet can arrive after this script
+for (const layout of [narrow, sideways]) layout.addEventListener('change', () => draw());
 route();
 if (store.live) {
   void sync();

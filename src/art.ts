@@ -16,6 +16,29 @@ import {
 
 export const esc = (text: string) => text.replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
 
+// TALL is the layout for phones held upright. Saved places are always in wide coordinates (1200 by 560);
+// a tall village shows the left half on an upper slope and the right half on a lower one, so it fits the width.
+export const tallSpot = (x: number, y: number): [number, number] => [30 + (x % 600) * 0.9, 180 + (y - 305) * 0.8 + (x >= 600 ? 200 : 0)];
+export function fromTall(x: number, y: number): [number, number] {
+  const low = y > 376;
+  const across = Math.max(0, Math.min(599, (x - 30) / 0.9));
+  return low ? [600 + across, Math.max(306, 305 + (y - 380) / 0.8)] : [across, 305 + (y - 180) / 0.8];
+}
+export function starAt(i: number, tall: boolean): [number, number] {
+  const [x, y] = STARS[i]!;
+  return !tall ? [x, y] : x > 620 ? [x - 580, y + 280] : [x - 50, y - 30];
+}
+/** Rows of 8, for the tall layout. */
+const rows =
+  (n: number, middle: number, y: number) =>
+  (i: number): [number, number] => {
+    const row = Math.floor(i / 8);
+    return [middle + ((i % 8) - (Math.min(8, n - row * 8) - 1) / 2) * 66, y + row * 45];
+  };
+const extraRows = (n: number) => Math.max(0, Math.ceil(n / 8) - 1) * 45;
+/** A picture's viewBox and its markup. */
+type Picture = [box: string, markup: string];
+
 // top of the drawing, half its width, and where decorations sit
 const SIZE: Record<Thing, [number, number, number]> = {
   tree: [96, 26, 42],
@@ -144,51 +167,63 @@ const SHAPE: Record<Shape, string> = {
 
 const scale = (y: number) => 0.65 + ((y - 300) / 260) * 0.6;
 
-export function villagePicture(s: State, selected: string | null, fresh: string | null): string {
+export function villagePicture(s: State, selected: string | null, fresh: string | null, tall: boolean): string {
   const skating = s.people.length >= STEPS[1];
+  const at = (x: number, y: number) => (tall ? tallSpot(x, y) : [x, y]);
+  const size = (y: number) => scale(y) * (tall ? 0.85 : 1);
   const things = s.items.map((i): [number, string] => [
-    i.y,
-    `<g transform="translate(${i.x},${i.y}) scale(${scale(i.y)})" id="item-${i.id}" data-item="${i.id}" tabindex="0" role="button" aria-label="${esc(nameOf(s, i.by))}'s ${THINGS[i.thing].toLowerCase()}, decorate" class="${selected === i.id ? 'sel' : ''}"><g class="${fresh === i.id ? 'pop' : ''}"><ellipse cx="8" cy="1" rx="${SIZE[i.thing][1] + 6}" ry="6" fill="#12333b" opacity=".18"/>${ART[i.thing]}${i.adds.map((a) => extra(a.add, i.thing)).join('')}</g><rect class="ring" x="-38" y="${-SIZE[i.thing][0] - 12}" width="76" height="${SIZE[i.thing][0] + 20}" rx="12"/></g>`,
+    at(i.x, i.y)[1]!,
+    `<g transform="translate(${at(i.x, i.y).join()}) scale(${size(i.y)})" id="item-${i.id}" data-item="${i.id}" tabindex="0" role="button" aria-label="${esc(nameOf(s, i.by))}'s ${THINGS[i.thing].toLowerCase()}, decorate" class="${selected === i.id ? 'sel' : ''}"><g class="${fresh === i.id ? 'pop' : ''}"><ellipse cx="8" cy="1" rx="${SIZE[i.thing][1] + 6}" ry="6" fill="#12333b" opacity=".18"/>${ART[i.thing]}${i.adds.map((a) => extra(a.add, i.thing)).join('')}</g><rect class="ring" x="-38" y="${-SIZE[i.thing][0] - 12}" width="76" height="${SIZE[i.thing][0] + 20}" rx="12"/></g>`,
   ]);
+  const names: string[] = []; // drawn last, so a house in front never hides one
   const folk = s.people.map((p, i): [number, string] => {
     const ice = skating ? SKATERS[i - 1] : undefined;
     const [x, y] = ice ?? SPOTS[i]!;
-    return [
-      y,
-      `<g transform="translate(${x},${y}) scale(${scale(y) * 0.8})" pointer-events="none"><g class="${ice ? 'skate' : ''}" style="animation-delay:-${i * 2}s">${person(p)}<text y="20" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="17" fill="#12333b">${esc(p.name)}</text></g></g>`,
-    ];
+    const wrap = (inner: string) =>
+      `<g transform="translate(${at(x, y).join()}) scale(${size(y) * 0.8})" pointer-events="none"><g class="${ice ? 'skate' : ''}" style="animation-delay:-${i * 2}s">${inner}</g></g>`;
+    names.push(
+      wrap(
+        `<text y="${tall ? 26 : 20}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="${tall ? 25 : 17}" fill="#12333b" stroke="#eef5f3" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${esc(p.name)}</text>`,
+      ),
+    );
+    return [at(x, y)[1]!, wrap(person(p))];
   });
   return [...things, ...folk]
     .sort((a, b) => a[0] - b[0])
     .map((a) => a[1])
+    .concat(names)
     .join('');
 }
 
-function patch(p: Person, x: number, y: number): string {
+/** One quilt square, 230 wide. */
+export function patch(p: Person, x: number, y: number, tall = false): string {
+  const label = tall ? 196 : 120;
   const { cloth, motif, ink } = p.square;
-  return `<g transform="translate(${x},${y})"><rect width="230" height="230" fill="${cloth}"/><path d="M0 0h52L0 52zM230 0v52l-52-52zM0 230v-52l52 52zM230 230h-52l52-52z" fill="${ink}" opacity=".55"/><g transform="translate(115,102)" fill="${ink}" color="${ink}">${MOTIF[motif]}</g><rect x="9" y="9" width="212" height="212" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="9 7" opacity=".8"/><rect x="55" y="181" width="120" height="28" rx="14" fill="#fff"/><text x="115" y="201" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="17" fill="#12333b">${esc(p.name)}</text></g>`;
+  return `<g transform="translate(${x},${y})"><rect width="230" height="230" fill="${cloth}"/><path d="M0 0h52L0 52zM230 0v52l-52-52zM0 230v-52l52 52zM230 230h-52l52-52z" fill="${ink}" opacity=".55"/><g transform="translate(115,102)" fill="${ink}" color="${ink}">${MOTIF[motif]}</g><rect x="9" y="9" width="212" height="212" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="9 7" opacity=".8"/><rect x="${115 - label / 2}" y="${tall ? 174 : 181}" width="${label}" height="${tall ? 36 : 28}" rx="14" fill="#fff"/><text x="115" y="201" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="${tall ? Math.min(26, 300 / p.name.length) : 17}" fill="#12333b">${esc(p.name)}</text></g>`;
 }
 
-export function quiltPicture(s: State): string {
+export function quiltPicture(s: State, tall: boolean): Picture {
   const n = s.people.length,
     spaces = Math.max(FAMILY, n),
-    rows = spaces < 12 ? 2 : spaces < 18 ? 3 : 4,
-    cols = Math.ceil((spaces + 1) / rows),
+    cols = tall ? (spaces < 15 ? 3 : 4) : Math.ceil((spaces + 1) / (spaces < 12 ? 2 : spaces < 18 ? 3 : 4)),
+    rows = Math.ceil((spaces + 1) / cols),
     last = cols * rows - 1,
     done = n >= FAMILY;
   const wide = cols * 230,
-    zoom = Math.min(1, 1100 / (wide + 28), 500 / (rows * 230 + 28));
+    high = rows * 230,
+    zoom = tall ? 1 : Math.min(1, 1100 / (wide + 28), 500 / (high + 28));
   const at = (i: number): [number, number] => [(i % cols) * 230, Math.floor(i / cols) * 230];
-  let out = `<rect width="1200" height="560" fill="#7b4b36"/><path d="M0 95H1200M0 230H1200M0 365H1200M0 490H1200" stroke="#643a2a" stroke-width="4"/><g transform="translate(${600 - (wide * zoom) / 2},${275 - rows * 115 * zoom}) scale(${zoom})"><rect x="-6" y="6" width="${wide + 24}" height="${rows * 230 + 24}" rx="14" fill="#3f2419" opacity=".5"/><rect x="-14" y="-14" width="${wide + 28}" height="${rows * 230 + 28}" rx="12" fill="#e8dcc6"/>`;
+  const [left, top] = tall ? [20, 20] : [600 - (wide * zoom) / 2, 275 - (high * zoom) / 2];
+  let out = `<rect width="1200" height="${tall ? high + 40 : 560}" fill="#7b4b36"/>${tall ? '' : '<path d="M0 95H1200M0 230H1200M0 365H1200M0 490H1200" stroke="#643a2a" stroke-width="4"/>'}<g transform="translate(${left},${top}) scale(${zoom})"><rect x="-6" y="6" width="${wide + 24}" height="${rows * 230 + 24}" rx="14" fill="#3f2419" opacity=".5"/><rect x="-14" y="-14" width="${wide + 28}" height="${rows * 230 + 28}" rx="12" fill="#e8dcc6"/>`;
   for (let i = 0; i <= last; i++) {
     const [x, y] = at(i),
       p = s.people[i];
-    if (p) out += patch(p, x, y);
+    if (p) out += patch(p, x, y, tall);
     else if (i < last)
       out += `<rect x="${x}" y="${y}" width="230" height="230" fill="#f4ecdc"/><rect x="${x + 12}" y="${y + 12}" width="206" height="206" fill="none" stroke="#bda98a" stroke-width="2.5" stroke-dasharray="9 7"/>`;
     else
       out +=
-        `<rect x="${x}" y="${y}" width="230" height="230" fill="${done ? '#12333b' : '#dfe9e2'}"/><text x="${x + 115}" y="${y + 212}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="17" fill="${done ? '#fff' : '#12333b'}">Made by all of us</text>` +
+        `<rect x="${x}" y="${y}" width="230" height="230" fill="${done ? '#12333b' : '#dfe9e2'}"/><text x="${x + 115}" y="${y + 212}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="${tall ? 23 : 17}" fill="${done ? '#fff' : '#12333b'}">Made by all of us</text>` +
         s.people
           .map((q, j) => {
             const a = (j * 2 * Math.PI) / spaces,
@@ -203,12 +238,13 @@ export function quiltPicture(s: State): string {
     if (i % cols) out += `<path d="M${x} ${y + 6}v218" stroke="#ffd267" stroke-width="6" stroke-dasharray="12 8"/>`;
     if (i >= cols) out += `<path d="M${x + 6} ${y}h218" stroke="#ffd267" stroke-width="6" stroke-dasharray="12 8"/>`;
   }
-  return out + '</g>';
+  return [tall ? `0 0 ${wide + 40} ${high + 40}` : '0 0 1200 560', out + '</g>'];
 }
-export function treePicture(s: State, seen: string | null): string {
+export function treePicture(s: State, seen: string | null, tall: boolean): Picture {
   const n = s.people.length;
-  return `<rect width="1200" height="560" fill="#8f2f3a"/><path d="${Array.from({ length: 15 }, (_, i) => 'M' + (40 + i * 80) + ' 0V450').join('')}" stroke="#a23a45" stroke-width="22"/><rect y="450" width="1200" height="110" fill="#c98a55"/><rect y="440" width="1200" height="16" fill="#f3e3cf"/>
-  <g><rect x="110" y="70" width="190" height="230" rx="6" fill="#f3e3cf"/><rect x="124" y="84" width="162" height="202" fill="#17444f"/><circle cx="240" cy="130" r="20" fill="#fbf3dc"/><path d="M124 250q80-40 162-8v44H124z" fill="#eef5f3"/><path d="M205 84v202M124 185h162" stroke="#f3e3cf" stroke-width="8"/></g>
+  const high = tall ? 645 + extraRows(n) : 560;
+  const markup = `<rect width="1200" height="560" fill="#8f2f3a"/><path d="${Array.from({ length: 15 }, (_, i) => 'M' + (40 + i * 80) + ' 0V450').join('')}" stroke="#a23a45" stroke-width="22"/><rect y="450" width="1200" height="${high - 450}" fill="#c98a55"/><rect y="440" width="1200" height="16" fill="#f3e3cf"/>
+  <g class="wide-only"><rect x="110" y="70" width="190" height="230" rx="6" fill="#f3e3cf"/><rect x="124" y="84" width="162" height="202" fill="#17444f"/><circle cx="240" cy="130" r="20" fill="#fbf3dc"/><path d="M124 250q80-40 162-8v44H124z" fill="#eef5f3"/><path d="M205 84v202M124 185h162" stroke="#f3e3cf" stroke-width="8"/></g>
   <ellipse cx="620" cy="520" rx="260" ry="20" fill="#7a4a2a" opacity=".5"/><path d="M572 480h56l-8 40h-40z" fill="#5d3527"/>
   <path class="hang" d="M600 45L700 200H668L775 335H735L850 490Q600 530 350 490L465 335H425L532 200H500z" fill="#2f7d4f"/><path class="hang" d="M600 45L700 200H668L775 335H735L850 490Q730 512 640 510Q700 300 600 45z" fill="#1f5c3c"/>
   <path transform="translate(600,42)" d="${star(34)}" fill="${n >= FAMILY ? '#ffd267' : '#b99a62'}" pointer-events="none"/>${n >= FAMILY ? '<circle cx="600" cy="42" r="95" fill="url(#glow)" pointer-events="none"/>' : ''}
@@ -248,31 +284,48 @@ export function treePicture(s: State, seen: string | null): string {
   }
   ${s.ornaments.map((o, i) => `<g id="orn-${i}" data-orn="${o.id}" tabindex="0" role="button" aria-label="${esc(nameOf(s, o.by))}'s ornament" transform="translate(${o.x},${o.y})"><circle r="34" fill="transparent"/><circle r="25" fill="${seen === o.id ? '#fff' : 'transparent'}" opacity=".5"/><path d="M0-28v12" stroke="#ffd267" stroke-width="3"/><g fill="${o.paint}">${SHAPE[o.shape]}</g></g>`).join('')}${crowd(
     s.people,
-    n > 8 ? 0.8 : 1.15,
-    (i) => {
-      // More than 12 people stand in two rows on each side.
-      const pair = Math.floor(i / 2),
-        back = n > 12 && pair % 2 === 1;
-      const k = (n > 12 ? Math.floor(pair / 2) : pair) * (n > 8 ? 55 : 82) - (back ? 27 : 0);
-      return [i % 2 ? 905 + k : 330 - k, back ? 478 : 538];
-    },
+    tall ? 0.85 : n > 8 ? 0.8 : 1.15,
+    tall
+      ? rows(n, 600, 628)
+      : (i) => {
+          // More than 12 people stand in two rows on each side.
+          const pair = Math.floor(i / 2),
+            back = n > 12 && pair % 2 === 1;
+          const k = (n > 12 ? Math.floor(pair / 2) : pair) * (n > 8 ? 55 : 82) - (back ? 27 : 0);
+          return [i % 2 ? 905 + k : 330 - k, back ? 478 : 538];
+        },
   )}`;
+  return [tall ? `330 0 540 ${high}` : '0 0 1200 560', markup];
 }
-export function skyPicture(s: State, line: number[]): string {
+export function skyPicture(s: State, line: number[], tall: boolean): Picture {
   const n = s.people.length;
   const lit = new Set([...s.sky.flatMap((c) => c.pts), ...line]),
-    pl = (p: number[]) => p.map((i) => STARS[i]!.join()).join(' ');
-  return `<rect width="1200" height="560" fill="url(#sky)"/><g fill="#f3faf6" opacity=".45">${Array.from({ length: 90 }, (_, i) => `<circle cx="${(i * 197) % 1200}" cy="${(i * 83) % 420}" r="1.2"/>`).join('')}</g>
-  <circle cx="1140" cy="62" r="36" fill="#fbf3dc"/>${n < STEPS[1] ? `<circle cx="${1140 - 10 - (n * 24) / STEPS[1]}" cy="54" r="36" fill="#143f4a"/>` : ''}
-  ${n >= STEPS[0] ? '<path d="M300 40l-90 34M700 30l-70 26" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="210" cy="74" r="5" fill="#fff"/><circle cx="630" cy="56" r="5" fill="#fff"/>' : ''}
+    pl = (p: number[]) => p.map((i) => starAt(i, tall).join()).join(' ');
+  const [wide, high] = tall ? [600, 785 + extraRows(n)] : [1200, 560];
+  const [mx, my, mr] = tall ? [38, 395, 26] : [1140, 62, 36];
+  const label = (c: State['sky'][number]) => {
+    const middle = c.pts.reduce((a, i) => a + starAt(i, tall)[0], 0) / c.pts.length;
+    const half = tall ? c.name.length * 6.5 + 8 : 0;
+    return Math.max(half, Math.min(wide - half, middle));
+  };
+  const markup = `<rect width="${wide}" height="${high}" fill="url(#sky)"/><g fill="#f3faf6" opacity=".45">${Array.from({ length: 90 }, (_, i) => `<circle cx="${(i * 197) % wide}" cy="${(i * 83) % (high - 140)}" r="1.2"/>`).join('')}</g>
+  <circle cx="${mx}" cy="${my}" r="${mr}" fill="#fbf3dc"/>${n < STEPS[1] ? `<circle cx="${mx - 10 - (n * 24) / STEPS[1]}" cy="${my - 8}" r="${mr}" fill="${tall ? '#30706f' : '#143f4a'}"/>` : ''}
+  ${n >= STEPS[0] ? `<g transform="translate(${tall ? -150 : 0})"><path d="M300 40l-90 34M700 30l-70 26" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="210" cy="74" r="5" fill="#fff"/><circle cx="630" cy="56" r="5" fill="#fff"/></g>` : ''}
   ${n >= FAMILY && s.sky.length > 1 ? `<polyline points="${pl(s.sky.map((c) => c.pts[0]!))}" fill="none" stroke="#ffd267" stroke-width="3" stroke-dasharray="3 9" stroke-linecap="round"/>` : ''}
-  ${s.sky.map((c) => `<polyline points="${pl(c.pts)}" fill="none" stroke="#a8f5c4" stroke-width="3" stroke-linejoin="round"/><text x="${c.pts.reduce((a, i) => a + STARS[i]![0], 0) / c.pts.length}" y="${Math.max(...c.pts.map((i) => STARS[i]![1])) + 30}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="17" fill="#f3faf6">${esc(c.name)}</text>`).join('')}
+  ${s.sky.map((c) => `<polyline points="${pl(c.pts)}" fill="none" stroke="#a8f5c4" stroke-width="3" stroke-linejoin="round"/><text x="${label(c)}" y="${Math.max(...c.pts.map((i) => starAt(i, tall)[1])) + 30}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="${tall ? 22 : 17}" fill="#f3faf6">${esc(c.name)}</text>`).join('')}
   <polyline points="${pl(line)}" fill="none" stroke="#ffd267" stroke-width="4"/>
-  ${STARS.map(([x, y], i) => `<g id="star-${i}" data-star="${i}" tabindex="0" role="button" aria-label="Star ${i + 1}" transform="translate(${x},${y})"><circle r="26" fill="transparent"/><path d="${star(lit.has(i) ? 12 : 8)}" fill="${line.includes(i) ? '#ffd267' : '#fff'}"/></g>`).join('')}
-  <path d="M0 470Q300 400 620 455T1200 440V560H0z" fill="#d5ebe6"/>${crowd(s.people, 0.95, (i) => {
-    const j = i % 12;
-    return [(i < 12 ? 600 : 643) + (j % 2 ? -1 : 1) * Math.ceil(j / 2) * (n > 8 ? 87 : 100), i < 12 ? 535 : 480];
-  })}`;
+  ${STARS.map((_, i) => `<g id="star-${i}" data-star="${i}" tabindex="0" role="button" aria-label="Star ${i + 1}" transform="translate(${starAt(i, tall).join()})"><circle r="26" fill="transparent"/><path d="${star(lit.has(i) ? 12 : 8)}" fill="${line.includes(i) ? '#ffd267' : '#fff'}"/></g>`).join('')}
+  <path d="${tall ? `M0 700Q150 670 310 690T600 685V${high}H0z` : 'M0 470Q300 400 620 455T1200 440V560H0z'}" fill="#d5ebe6"/>${crowd(
+    s.people,
+    tall ? 0.78 : 0.95,
+    tall
+      ? rows(n, 300, 768)
+      : (i) => {
+          const j = i % 12;
+          return [(i < 12 ? 600 : 643) + (j % 2 ? -1 : 1) * Math.ceil(j / 2) * (n > 8 ? 87 : 100), i < 12 ? 535 : 480];
+        },
+  )}`;
+  return [`0 0 ${wide} ${high}`, markup];
 }
 
 // Scenery that never changes, drawn once

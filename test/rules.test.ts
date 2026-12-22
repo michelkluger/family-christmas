@@ -1,3 +1,4 @@
+import { fromTall, tallSpot } from '../src/art.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { LOOKS, MAX_PEOPLE, clean, merge, replay, type Data } from '../src/rules.ts';
@@ -77,5 +78,17 @@ test('every first quilt square can be sewn again as it is', () => {
   for (const sweater of Object.keys(LOOKS.sweater)) {
     const person = replay([clean({ ...join('ana1', 'Ana'), sweater })]).people[0]!;
     assert.ok(clean({ id: 'sew-1', who: 'ana1', kind: 'square', ...person.square }));
+  }
+});
+
+test('a tap on the tall village lands where the thing is drawn', () => {
+  for (const [x, y] of [
+    [40, 330],
+    [560, 540],
+    [640, 310],
+    [1160, 545],
+  ] as const) {
+    const [bx, by] = fromTall(...tallSpot(x, y));
+    assert.ok(Math.abs(bx - x) < 1 && Math.abs(by - y) < 1, `${x},${y} came back as ${bx},${by}`);
   }
 });
