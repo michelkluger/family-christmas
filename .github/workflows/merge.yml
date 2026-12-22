@@ -1,0 +1,41 @@
+name: Merge family art
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+concurrency:
+  group: merge
+permissions:
+  contents: write
+  issues: write
+jobs:
+  merge:
+    # Only the owner's key can add art. Issues from anyone else are ignored.
+    if: github.event_name == 'workflow_dispatch' || (github.event.issue.author_association == 'OWNER' && startsWith(github.event.issue.title, 'art:'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main # the newest main, not main as it was when the issue was opened
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: merge
+        run: node scripts/merge.ts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Save to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/events.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Add family art"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+      - name: Close the merged issues
+        run: for n in $ISSUES; do gh issue close "$n" --repo "$GITHUB_REPOSITORY"; done
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUES: ${{ steps.merge.outputs.issues }}

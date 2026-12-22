@@ -1,0 +1,13 @@
+{
+  "name": "family-christmas-art",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test \"test/*.test.ts\"",
+    "start": "tsc && npx --yes http-server site -c-1 -o"
+  },
+  "devDependencies": {
+    "typescript": "^7.1.2"
+  }
+}

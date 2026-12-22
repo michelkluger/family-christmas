@@ -1,0 +1,450 @@
+// The page: tabs, forms and taps.
+import {
+  ADDS,
+  INKS,
+  LOOKS,
+  MAX_PEOPLE,
+  MOMENTS,
+  MOTIFS,
+  SHAPES,
+  STEPS,
+  THINGS,
+  apply,
+  clean,
+  nameOf,
+  replay,
+  type Add,
+  type Change,
+  type Ink,
+  type Looks,
+  type Motif,
+  type Shape,
+  type State,
+  type Thing,
+} from './rules.ts';
+import { esc, person, quiltPicture, scenery, skyPicture, treePicture, villagePicture } from './art.ts';
+import { nextVisit } from './samples.ts';
+import * as store from './store.ts';
+
+type View = keyof typeof MOMENTS;
+type Step = Change extends infer C ? (C extends Change ? Omit<C, 'id' | 'who'> : never) : never;
+const VIEWS: Record<View, string> = { village: 'Village', quilt: 'Quilt', tree: 'Giant tree', sky: 'Star sky' };
+const LOOK_NAMES: Record<keyof Looks, string> = {
+  skin: 'Skin tone',
+  hair: 'Hair',
+  tint: 'Hair colour',
+  hat: 'Hat',
+  sweater: 'Sweater',
+  pet: 'Companion',
+};
+
+const $ = <T extends Element = HTMLElement>(id: string) => document.getElementById(id) as unknown as T;
+const board = $<SVGSVGElement>('board');
+const scene = $<SVGSVGElement>('scene');
+
+let s: State = replay(store.changes());
+let view: View = 'village';
+let look: Looks = { skin: '#e0ac84', hair: 'short', tint: '#7c4a2a', hat: 'santa', sweater: '#c4262e', pet: 'cat' };
+let editing = false;
+let sure = false;
+let selected: string | null = null; // village thing being decorated
+let seen: string | null = null; // ornament being read
+let thing: Thing = 'tree';
+let ornament: { shape: Shape; paint: Ink } = { shape: 'ball', paint: '#ffd267' };
+let square: { cloth: Ink; motif: Motif; ink: Ink } | null = null;
+let line: number[] = [];
+const typed: Record<string, string> = { name: '', wish: '', memory: '', starname: '' };
+
+const mine = () => s.people.find((p) => p.id === store.me);
+const say = (text: string) => ($('status').textContent = text);
+
+let timer = 0;
+/** Tries a change on your own screen, then queues it for everyone. */
+function act(step: Step, done: string): boolean {
+  if (!store.canAdd()) {
+    say('Open the family link to add things.');
+    return false;
+  }
+  if (!store.me) store.setMe(crypto.randomUUID());
+  let change: Change;
+  try {
+    change = clean({ ...step, id: crypto.randomUUID(), who: store.me });
+    apply(s, change);
+  } catch (error) {
+    say((error as Error).message);
+    return false;
+  }
+  store.add(change);
+  say(done);
+  draw(change.id);
+  // A short pause lets several taps travel together.
+  clearTimeout(timer);
+  timer = window.setTimeout(sync, 4000);
+  return true;
+}
+
+async function sync(): Promise<void> {
+  const before = s.diary.length;
+  const was = JSON.stringify(s);
+  await store.send();
+  const lost = await store.refresh();
+  s = replay(store.changes());
+  if (lost) say('One of your changes clashed with someone else, so it was left out.');
+  else if (s.diary.length > before) say(`${s.diary[0]}.`);
+  if (JSON.stringify(s) !== was) draw();
+  else drawSaving();
+}
+
+function choice(group: string, value: string, label: string, on: boolean): string {
+  const swatch = value.startsWith('#');
+  return `<button type="button" id="${group}-${value.replace('#', '')}" data-${group}="${value}" aria-pressed="${on}" ${swatch ? `class="dot" style="background:${value}" aria-label="${label}" title="${label}"` : ''}>${swatch ? '' : label}</button>`;
+}
+const choices = (title: string, group: string, options: object, current: string) =>
+  `<fieldset><legend>${title}</legend><div class="row">${Object.entries(options)
+    .map(([v, l]) => choice(group, v, l as string, v === current))
+    .join('')}</div></fieldset>`;
+const field = (id: string, label: string, max: number) =>
+  `<label for="${id}"><b>${label}</b></label><input type="text" id="${id}" maxlength="${max}" autocomplete="off" value="${esc(typed[id] ?? '')}">`;
+
+function characterPanel(): string {
+  const others = editing ? [] : s.people.filter((p) => store.live || !p.id.startsWith('sample-'));
+  return `<h2>${editing ? 'Change your look' : 'Make your character'}</h2>
+    <div class="maker"><svg viewBox="-48 -108 104 118" role="img" aria-label="Your character">${person(look)}</svg>
+    <form id="form">${field('name', 'Nickname', 16)}
+    ${(Object.keys(LOOKS) as (keyof Looks)[]).map((k) => choices(LOOK_NAMES[k], `look-${k}`, LOOKS[k], look[k])).join('')}
+    <div class="row"><button class="go" id="enter">${editing ? 'Save my look' : 'Enter the village'}</button>${editing ? '<button type="button" id="cancel">Cancel</button>' : ''}</div></form></div>
+    ${others.length ? `<h2>Already made one?</h2><p>Pick yourself to carry on, for example on a new phone.</p><div class="row">${others.map((p) => `<button id="iam-${p.id}" data-iam="${p.id}">${esc(p.name)}</button>`).join('')}</div>` : ''}`;
+}
+
+const PANELS: Record<View, () => string> = {
+  village() {
+    const item = s.items.find((i) => i.id === selected);
+    if (item)
+      return `<h2>${esc(nameOf(s, item.by))}'s ${THINGS[item.thing].toLowerCase()}</h2>${item.text ? `<p>“${esc(item.text)}”</p>` : ''}
+        <p>${item.adds.length ? item.adds.map((a) => `${ADDS[a.add]} by ${esc(nameOf(s, a.by))}`).join(', ') : 'Nobody has decorated this yet.'}</p>
+        <div class="row">${Object.entries(ADDS)
+          .map(
+            ([k, l]) =>
+              `<button id="deco-${k}" data-deco="${k}" ${item.adds.some((a) => a.add === k) ? 'disabled' : ''}>Add ${l.toLowerCase()}</button>`,
+          )
+          .join('')}<button id="done">Done</button></div>`;
+    return `<h2>Add something</h2><p>Pick one, then tap the snow. Tap anything already there to decorate it.</p>
+      <div class="row">${Object.entries(THINGS)
+        .map(([k, l]) => choice('thing', k, l, thing === k))
+        .join('')}</div>
+      ${thing === 'wish' ? field('wish', 'Your wish', 60) : ''}
+      <div class="row"><button id="auto">Place it for me</button><button id="undo">Undo mine</button></div>`;
+  },
+  quilt() {
+    const q = square ?? mine()!.square;
+    return `<h2>Sew your square</h2>${choices('Cloth', 'cloth', INKS, q.cloth)}${choices('Shape', 'motif', MOTIFS, q.motif)}${choices('Shape colour', 'ink', INKS, q.ink)}
+      <div class="row"><button class="go" id="sew" ${square ? '' : 'disabled'}>Sew it in</button></div>`;
+  },
+  tree() {
+    const o = s.ornaments.find((x) => x.id === seen);
+    return `${o ? `<h2>${esc(nameOf(s, o.by))}'s memory</h2><p>“${esc(o.text)}”</p>` : ''}<h2>Make an ornament</h2><p>Write a memory, then tap the tree. Tap any ornament to read it.</p>
+      ${choices('Shape', 'shape', SHAPES, ornament.shape)}${choices('Colour', 'paint', INKS, ornament.paint)}${field('memory', 'A family memory', 60)}
+      <div class="row"><button id="hang">Hang it for me</button><button id="undo">Undo mine</button></div>`;
+  },
+  sky: () => `<h2>Draw a constellation</h2><p>Tap stars one by one to join them, then give your shape a name.</p>${field('starname', 'Its name', 24)}
+    <div class="row"><button id="keep">Keep it in the sky</button><button id="clear">Clear my line</button><button id="undo">Undo mine</button></div>`,
+};
+
+function panel(): string {
+  if (!store.canAdd()) return '<h2>Just looking</h2><p>To add your own art, open the family link you were sent.</p>';
+  if (!mine() || editing) return characterPanel();
+  const everyone = s.people.filter((p) => p.id.startsWith('sample-')).length >= 6;
+  return (
+    PANELS[view]() +
+    (store.live
+      ? ''
+      : `<h2>See it grow</h2><p>Practice mode: sample visitors stand in for your family.</p><div class="row"><button class="go" id="visit" ${everyone ? 'disabled' : ''}>${everyone ? 'Everyone is here' : 'Next family member visits'}</button></div>`) +
+    '<h2>You</h2><div class="row"><button id="edit">Change my look</button></div>'
+  );
+}
+
+function drawSaving(): void {
+  const n = store.waitingCount();
+  $('saving').textContent =
+    store.problem ||
+    (!store.live
+      ? 'Practice mode, saved only in this browser'
+      : n
+        ? 'Saving. It can take a minute or two to reach everyone.'
+        : 'Everything is saved');
+}
+
+function draw(fresh: string | null = null): void {
+  const n = s.people.length;
+  const focused = document.activeElement;
+  const caret = focused instanceof HTMLInputElement ? focused.selectionStart : null;
+
+  scene.toggleAttribute('hidden', view !== 'village');
+  board.toggleAttribute('hidden', view === 'village');
+  scene.setAttribute('class', STEPS.map((step, i) => (n >= step ? `s${i + 1}` : '')).join(' '));
+  $('live').innerHTML = villagePicture(s, selected, fresh);
+  const me = mine();
+  const preview = square && me ? { ...s, people: s.people.map((p) => (p === me ? { ...p, square: square! } : p)) } : s;
+  board.innerHTML =
+    view === 'quilt' ? quiltPicture(preview) : view === 'tree' ? treePicture(s, seen) : view === 'sky' ? skyPicture(s, line) : '';
+  board.setAttribute('aria-label', VIEWS[view]);
+
+  $('nav').innerHTML = Object.entries(VIEWS)
+    .map(([k, l]) => `<a id="nav-${k}" href="#${k}" ${k === view ? 'aria-current="page"' : ''}>${l}</a>`)
+    .join('');
+  $('count').textContent = n ? `${n} ${n === 1 ? 'person is' : 'people are'} here` : 'Four pictures, waiting for a family';
+  $('panel').innerHTML = panel();
+  $('moments').innerHTML = MOMENTS[view]
+    .map(([at, title, when]) => `<li class="${n >= at ? 'on' : ''}"><b>${title}</b>${when}</li>`)
+    .join('');
+  $('diary').innerHTML =
+    s.diary
+      .slice(0, 6)
+      .map((t) => `<li>${esc(t)}</li>`)
+      .join('') || '<li>Nothing yet. Your arrival is the first line.</li>';
+  $('reset').textContent = sure ? 'Tap again to clear everything' : 'Start over';
+  $('reset').toggleAttribute('hidden', store.live);
+  drawSaving();
+
+  const again = focused?.id ? $(focused.id) : null;
+  if (again && again !== document.activeElement) {
+    again.focus({ preventScroll: true });
+    if (again instanceof HTMLInputElement) again.setSelectionRange(caret, caret);
+  }
+}
+
+function place(x: number, y: number): void {
+  if (act({ kind: 'place', thing, x, y, text: typed.wish ?? '' }, 'Added. Tap anything in the village to decorate it.')) {
+    if (thing === 'wish') typed.wish = '';
+    selected = null;
+    draw();
+  } else if (thing === 'wish' && !typed.wish?.trim()) $('wish')?.focus();
+}
+function placeForMe(): void {
+  let x = 0;
+  let y = 0;
+  const free = () => {
+    try {
+      apply(structuredClone(s), { id: 'test', who: store.me, kind: 'place', thing: 'tree', x, y, text: '' });
+    } catch {
+      return false;
+    }
+    return !s.items.some((i) => Math.hypot(i.x - x, i.y - y) < 60);
+  };
+  for (let tries = 0; tries < 200; tries++) {
+    x = Math.round(40 + Math.random() * 1120);
+    y = Math.round(330 + Math.random() * 200);
+    if (free()) break;
+  }
+  place(x, y);
+}
+function hang(x: number, y: number): void {
+  if (act({ kind: 'hang', x, y, ...ornament, text: typed.memory ?? '' }, 'Your ornament is on the tree.')) {
+    typed.memory = '';
+    seen = null;
+    draw();
+  } else if (!typed.memory?.trim()) $('memory')?.focus();
+}
+function undo(): void {
+  const list =
+    view === 'tree'
+      ? s.ornaments
+      : view === 'sky'
+        ? s.sky
+        : s.items.filter((i) => !i.id.startsWith('home-') && i.adds.every((a) => a.by === store.me));
+  const last = list.filter((o) => o.by === store.me).at(-1);
+  if (!last) return void say('Nothing to undo. Things others decorated stay.');
+  selected = seen = null;
+  act({ kind: 'undo', on: last.id }, 'Took back your last one.');
+}
+function visit(): void {
+  const list = nextVisit(s, store.me);
+  store.add(...list);
+  s = replay(store.changes());
+  say(`${s.people.at(-1)?.name} visited and added to all four pictures.`);
+  draw();
+}
+
+/** Saves the picture on screen as a PNG file. */
+async function download(): Promise<void> {
+  const copy = (view === 'village' ? scene : board).cloneNode(true) as SVGSVGElement;
+  copy.removeAttribute('id');
+  copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  copy.setAttribute('width', '2400');
+  copy.setAttribute('height', '1120');
+  // An SVG file cannot see the page's stylesheet or shared colours, so carry them along.
+  const css = [...document.styleSheets]
+    .filter((sheet) => sheet.href?.startsWith(location.origin))
+    .flatMap((sheet) => [...sheet.cssRules].map((rule) => rule.cssText))
+    .join('');
+  const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+  style.textContent = css + '*{animation:none!important;transition:none!important}';
+  copy.prepend($<SVGDefsElement>('shared').cloneNode(true), style);
+  const image = new Image();
+  image.src = 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(copy));
+  try {
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = 2400;
+    canvas.height = 1120;
+    canvas.getContext('2d')!.drawImage(image, 0, 0);
+    const link = document.createElement('a');
+    link.href = canvas.toDataURL('image/png');
+    link.download = `family-${view}.png`;
+    link.click();
+    say('Picture saved to your downloads.');
+  } catch {
+    say('This browser could not save the picture. A screenshot works too.');
+  }
+}
+
+const BUTTONS: Record<string, () => void> = {
+  auto: placeForMe,
+  undo,
+  visit,
+  download: () => void download(),
+  hang: () => {
+    const y = 140 + Math.random() * 330;
+    hang(600 + (Math.random() - 0.5) * (y - 60) * 0.8, y);
+  },
+  done: () => {
+    selected = null;
+    draw();
+  },
+  clear: () => {
+    line = [];
+    draw();
+  },
+  cancel: () => {
+    editing = false;
+    draw();
+  },
+  edit: () => {
+    const { skin, hair, tint, hat, sweater, pet, name } = mine()!;
+    look = { skin, hair, tint, hat, sweater, pet };
+    typed.name = name;
+    editing = true;
+    draw();
+  },
+  sew: () => {
+    const q = square;
+    if (q && act({ kind: 'square', ...q }, 'Your square is in the quilt.')) {
+      square = null;
+      draw();
+    }
+  },
+  keep: () => {
+    if (act({ kind: 'draw', pts: line, name: typed.starname ?? '' }, 'It is in the sky now.')) {
+      line = [];
+      typed.starname = '';
+      draw();
+    }
+  },
+};
+
+document.addEventListener('click', (event) => {
+  const button = (event.target as Element).closest('button');
+  if (!button) return;
+  const d = button.dataset;
+  if (button.id === 'reset') {
+    if (sure) {
+      store.clearPractice();
+      s = replay([]);
+      selected = seen = square = null;
+      line = [];
+      say('A fresh snowfall.');
+    }
+    sure = !sure;
+    return draw();
+  }
+  sure = false;
+  const run = BUTTONS[button.id];
+  if (run) return run();
+  const part = (Object.keys(LOOKS) as (keyof Looks)[]).find((k) => button.id.startsWith(`look-${k}-`));
+  if (part) look = { ...look, [part]: button.getAttribute(`data-look-${part}`) };
+  else if (d.thing) thing = d.thing as Thing;
+  else if (d.deco) return void act({ kind: 'deco', on: selected!, add: d.deco as Add }, 'Decorated.');
+  else if (d.cloth || d.motif || d.ink)
+    square = { ...(square ?? mine()!.square), ...(d as Partial<{ cloth: Ink; motif: Motif; ink: Ink }>) };
+  else if (d.shape) ornament.shape = d.shape as Shape;
+  else if (d.paint) ornament.paint = d.paint as Ink;
+  else if (d.iam) {
+    store.setMe(d.iam);
+    say('Welcome back.');
+  } else return;
+  draw();
+});
+document.addEventListener('input', (event) => {
+  const input = event.target as HTMLInputElement;
+  if (input.id in typed) typed[input.id] = input.value;
+});
+document.addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (!editing && s.people.length >= MAX_PEOPLE) return void say('The village is full.');
+  const name = typed.name ?? '';
+  if (
+    !act(
+      { kind: 'join', name, ...look },
+      editing ? 'New look saved.' : `Welcome, ${name.trim()}. Your house just lit up. Try the other pictures too.`,
+    )
+  )
+    return $('name').focus();
+  editing = false;
+  draw();
+  document.querySelector('.scroll')!.scrollIntoView({ block: 'nearest' });
+});
+
+/** Taps, and Enter or Space, on the pictures. */
+function touch(event: MouseEvent | KeyboardEvent): void {
+  if (event instanceof KeyboardEvent && event.key !== 'Enter' && event.key !== ' ') return;
+  const target = event.target as Element;
+  const hit = target.closest<SVGElement>('[data-item],[data-orn],[data-star]');
+  if (hit) {
+    event.preventDefault();
+    if (hit.dataset.orn) seen = hit.dataset.orn;
+    else if (!mine()) return void say(store.canAdd() ? 'Make your character first.' : 'Open the family link to add things.');
+    else if (hit.dataset.item) selected = hit.dataset.item;
+    else if (line.at(-1) !== Number(hit.dataset.star) && line.length < 40) line.push(Number(hit.dataset.star));
+    const o = s.ornaments.find((x) => x.id === seen);
+    say(
+      hit.dataset.orn && o
+        ? `${nameOf(s, o.by)}: “${o.text}”`
+        : hit.dataset.item
+          ? 'Pick a decoration below.'
+          : `${line.length} in your line.`,
+    );
+    return draw();
+  }
+  if (!(event instanceof MouseEvent)) return;
+  const svg = view === 'village' ? scene : board;
+  const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
+  if (view === 'village') place(Math.max(0, Math.min(1200, p.x)), Math.max(0, Math.min(560, p.y)));
+  else if (target.closest('.hang')) hang(p.x, p.y);
+}
+for (const svg of [scene, board]) {
+  svg.addEventListener('click', touch);
+  svg.addEventListener('keydown', touch);
+}
+
+function route(): void {
+  const wanted = location.hash.slice(1);
+  view = wanted in VIEWS ? (wanted as View) : 'village';
+  square = null;
+  say('');
+  draw();
+  const box = document.querySelector('.scroll')!;
+  box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2;
+}
+
+for (const [id, art] of Object.entries(scenery())) $(id).innerHTML = art;
+addEventListener('hashchange', route);
+route();
+if (store.live) {
+  void sync();
+  // Without the key GitHub's copy only changes every few minutes, so look less often.
+  let ticks = 0;
+  setInterval(() => {
+    if (document.visibilityState === 'visible' && (store.canAdd() || ++ticks % 6 === 0)) void sync();
+  }, 20_000);
+  document.addEventListener('visibilitychange', () => void (document.visibilityState === 'hidden' ? store.send() : sync()));
+}

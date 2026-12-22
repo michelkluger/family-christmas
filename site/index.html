@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Our Christmas Picture</title>
+    <meta name="description" content="Four Christmas pictures a family makes together." />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://api.github.com https://raw.githubusercontent.com; base-uri 'none'; form-action 'none'"
+    />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;700&family=Nunito:wght@400;700&display=swap"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Our Christmas Picture</h1>
+      <p id="count"></p>
+      <nav id="nav" aria-label="Pictures"></nav>
+    </header>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs id="shared">
+        <linearGradient id="sky" x2="0" y2="1">
+          <stop stop-color="#0f3a45" />
+          <stop offset="1" stop-color="#4f9c94" />
+        </linearGradient>
+        <linearGradient id="gnd" x2="0" y2="1">
+          <stop stop-color="#c3dedd" />
+          <stop offset="1" stop-color="#eef5f3" />
+        </linearGradient>
+        <linearGradient id="au" x2="0" y2="1">
+          <stop stop-color="#a8f5c4" stop-opacity="0" />
+          <stop offset=".7" stop-color="#a8f5c4" stop-opacity=".75" />
+          <stop offset="1" stop-color="#f59ab5" stop-opacity="0" />
+        </linearGradient>
+        <radialGradient id="glow">
+          <stop stop-color="#ffd48a" stop-opacity=".85" />
+          <stop offset="1" stop-color="#ffd48a" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+    </svg>
+    <div class="scroll">
+      <svg id="scene" viewBox="0 0 1200 560" preserveAspectRatio="xMidYMax slice" role="group" aria-label="The snowy village">
+        <rect width="1200" height="560" fill="url(#sky)" />
+        <g id="stars" fill="#f3faf6"></g>
+        <circle cx="985" cy="105" r="42" fill="#fbf3dc" />
+        <path d="M985 63a42 42 0 0 1 0 84a58 58 0 0 0 0-84" fill="#e6d9b6" />
+        <g id="aurora" fill="url(#au)">
+          <path d="M0 70Q150 10 300 80T600 70T900 90T1200 80V210Q900 170 600 220T300 220T0 210Z" />
+          <path d="M0 60Q250 0 480 60T1200 50V190Q950 130 700 180T0 150Z" opacity=".7" />
+        </g>
+        <g id="fireworks"></g>
+        <path d="M0 270Q120 180 230 215Q330 120 450 200Q560 235 680 175Q800 110 900 195Q1040 150 1200 235V340H0Z" fill="#6fb0aa" />
+        <path
+          d="M330 157Q390 125 450 200Q400 205 385 178Q360 190 330 157M735 145Q800 110 900 195Q840 205 815 165Q780 180 735 145"
+          fill="#d5ebe6"
+        />
+        <g id="pines" fill="#2b6b68"></g>
+        <path d="M0 300Q200 245 420 285T820 275T1200 290V560H0Z" fill="url(#gnd)" />
+        <path d="M0 420Q220 370 460 400T900 385T1200 400V560H0Z" fill="#eef5f3" opacity=".75" />
+        <ellipse id="ice" cx="890" cy="460" rx="180" ry="45" />
+        <g id="cuts" fill="none" stroke="#fff" stroke-width="2">
+          <path d="M770 455q60-25 120 0t110-8M800 480q70 14 150-6M850 440q40 12 90-4" />
+        </g>
+        <ellipse cx="480" cy="432" rx="130" ry="46" fill="url(#glow)" />
+        <path d="M455 436l50-10M457 426l48 11" stroke="#6d4232" stroke-width="8" stroke-linecap="round" />
+        <g class="flame">
+          <path d="M480 380q24 26 16 44q-16 14-32 0q-8-18 6-28q2 8 6 8q8-8 4-24" fill="#f0642f" />
+          <path d="M481 402q12 14 6 24q-7 5-14 0q-3-10 8-24" fill="#ffd267" />
+        </g>
+        <g id="live"></g>
+        <g id="snow" fill="#fff" pointer-events="none"></g></svg
+      ><svg id="board" viewBox="0 0 1200 560" preserveAspectRatio="xMidYMid meet" role="group" hidden></svg>
+    </div>
+    <main>
+      <p id="status" role="status"></p>
+      <section id="panel"></section>
+      <aside>
+        <h2>What happens as you join</h2>
+        <ul id="moments"></ul>
+        <h2>Family diary</h2>
+        <ul id="diary"></ul>
+        <h2>Keep it</h2>
+        <p id="saving"></p>
+        <div class="row"><button id="download">Save this picture</button><button id="reset">Start over</button></div>
+      </aside>
+    </main>
+  </body>
+</html>
