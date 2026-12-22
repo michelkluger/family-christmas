@@ -170,7 +170,7 @@ const scale = (y: number) => 0.65 + ((y - 300) / 260) * 0.6;
 export function villagePicture(s: State, selected: string | null, fresh: string | null, tall: boolean): string {
   const skating = s.people.length >= STEPS[1];
   const at = (x: number, y: number) => (tall ? tallSpot(x, y) : [x, y]);
-  const size = (y: number) => scale(y) * (tall ? 0.85 : 1);
+  const size = (y: number) => scale(y) * (tall ? 0.85 : 1) * (s.people.length > 10 ? 1 : 1.25);
   const things = s.items.map((i): [number, string] => [
     at(i.x, i.y)[1]!,
     `<g transform="translate(${at(i.x, i.y).join()}) scale(${size(i.y)})" id="item-${i.id}" data-item="${i.id}" tabindex="0" role="button" aria-label="${esc(nameOf(s, i.by))}'s ${THINGS[i.thing].toLowerCase()}, decorate" class="${selected === i.id ? 'sel' : ''}"><g class="${fresh === i.id ? 'pop' : ''}"><ellipse cx="8" cy="1" rx="${SIZE[i.thing][1] + 6}" ry="6" fill="#12333b" opacity=".18"/>${ART[i.thing]}${i.adds.map((a) => extra(a.add, i.thing)).join('')}</g><rect class="ring" x="-38" y="${-SIZE[i.thing][0] - 12}" width="76" height="${SIZE[i.thing][0] + 20}" rx="12"/></g>`,
@@ -183,7 +183,7 @@ export function villagePicture(s: State, selected: string | null, fresh: string 
       `<g transform="translate(${at(x, y).join()}) scale(${size(y) * 0.8})" pointer-events="none"><g class="${ice ? 'skate' : ''}" style="animation-delay:-${i * 2}s">${inner}</g></g>`;
     names.push(
       wrap(
-        `<text y="${tall ? 26 : 20}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="${tall ? 25 : 17}" fill="#12333b" stroke="#eef5f3" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${esc(p.name)}</text>`,
+        `<text y="${tall ? 26 : Math.min(20, (550 - y) / (size(y) * 0.8))}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="${tall ? 25 : 17}" fill="#12333b" stroke="#eef5f3" stroke-width="5" stroke-linejoin="round" paint-order="stroke">${esc(p.name)}</text>`,
       ),
     );
     return [at(x, y)[1]!, wrap(person(p))];

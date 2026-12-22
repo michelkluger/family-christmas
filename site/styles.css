@@ -359,6 +359,10 @@ small {
     width: auto;
     margin-left: auto;
   }
+  /* Once you have joined, the village gets more of the window. */
+  body.village:not(:has(#form)) {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
   .stage {
     grid-area: 2/1;
   }
@@ -449,6 +453,9 @@ body.tall.sky #status:not(:empty) {
   bottom: 0;
   background: var(--snow);
 }
+.stage {
+  position: relative;
+}
 /* Phones on their side: the whole picture on the left, the buttons on the right. */
 @media (orientation: landscape) and (max-height: 500px) {
   body {
@@ -504,4 +511,145 @@ body.tall.sky #status:not(:empty) {
     grid-template-columns: 72px minmax(0, 1fr);
     gap: 12px;
   }
+}
+#tools {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+}
+body:has(#form) #tools,
+body:not(.full) #add {
+  display: none;
+}
+/* The clue to turn the phone: only where turning really makes the picture bigger. */
+#turn {
+  display: none;
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  max-width: 210px;
+  margin: 0;
+  padding: 6px 12px 6px 6px;
+  gap: 8px;
+  align-items: center;
+  border-radius: 12px;
+  background: #0f3a45e6;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  pointer-events: none;
+}
+#turn svg {
+  flex: none;
+}
+.phone {
+  transform-origin: 24px 24px;
+  animation: turn 3s ease-in-out infinite;
+}
+@keyframes turn {
+  0%,
+  25% {
+    transform: none;
+  }
+  60%,
+  100% {
+    transform: rotate(90deg);
+  }
+}
+@media (pointer: coarse) {
+  body.tall.village:not(:has(#form)) #turn,
+  body.spun #turn {
+    display: flex;
+  }
+  body.spun #turn {
+    animation: leave 0.6s 6s forwards;
+  }
+}
+@keyframes leave {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+/* Full screen: only the picture, with the buttons floating over it. */
+html:has(body.full) {
+  overflow: hidden;
+  background: #0f3a45;
+}
+body.full {
+  display: block;
+}
+body.full :is(header, aside) {
+  visibility: hidden;
+}
+body.full .stage {
+  position: fixed !important;
+  inset: 0;
+  z-index: 10;
+  border: 0;
+  background: #0f3a45;
+}
+body.full .scroll {
+  height: 100%;
+}
+body.full :is(#scene, #board) {
+  height: 100%;
+  max-height: none !important;
+}
+body.full #status {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  max-width: calc(100% - 16px);
+  min-height: 0;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: var(--snow);
+}
+body.full #status:empty {
+  display: none;
+}
+body.full #panel {
+  display: none;
+}
+body.full.sheet #panel {
+  display: block;
+  position: fixed;
+  z-index: 11;
+  top: 60px;
+  right: 8px;
+  width: min(330px, 46%);
+  max-height: calc(100% - 68px);
+  overflow: auto;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--snow);
+  box-shadow: 0 4px 24px #0006;
+}
+body.full.sheet.flip #panel {
+  right: auto;
+  left: 8px;
+}
+body.full.sheet.tall #panel {
+  top: auto;
+  bottom: 8px;
+  left: 8px;
+  width: auto;
+  max-height: 55%;
+}
+body.spun {
+  position: fixed;
+  top: 0;
+  left: 100%;
+  width: 100vh;
+  height: 100vw;
+  width: 100dvh;
+  transform-origin: 0 0;
+  transform: rotate(90deg);
 }

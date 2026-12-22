@@ -46,10 +46,15 @@ const scene = $<SVGSVGElement>('scene');
 const narrow = matchMedia('(max-width: 760px)');
 const sideways = matchMedia('(orientation: landscape) and (max-height: 500px)');
 /** Phones held upright get tall pictures, so nothing scrolls sideways. */
-const isTall = () => narrow.matches && !sideways.matches;
+const upright = () => narrow.matches && !sideways.matches;
+let view: View = 'village';
+let full = false;
+let sheet = false; // in full screen, the buttons float over the picture
+/** A full-screen village on an upright phone is drawn sideways, so it is big even when the phone's rotation is locked. */
+const spun = () => full && view === 'village' && upright();
+const isTall = () => upright() && !spun();
 
 let s: State = replay(store.changes());
-let view: View = 'village';
 let look: Looks = { skin: '#e0ac84', hair: 'short', tint: '#7c4a2a', hat: 'santa', sweater: '#c4262e', pet: 'cat' };
 let editing = false;
 let sure = false;
@@ -159,6 +164,7 @@ const PANELS: Record<View, () => string> = {
 
 function panel(): string {
   if (!mine() || editing) return characterPanel();
+  if (full) return PANELS[view]();
   const everyone = s.people.filter((p) => p.id.startsWith('sample-')).length >= 6;
   return (
     PANELS[view]() +
@@ -182,7 +188,14 @@ function draw(fresh: string | null = null, keepPanel = false): void {
   scene.toggleAttribute('hidden', view !== 'village');
   board.toggleAttribute('hidden', view === 'village');
   const tall = isTall();
-  document.body.className = `${view} ${tall ? 'tall' : ''}`;
+  const item = s.items.find((i) => i.id === selected);
+  // The buttons go to the side the chosen thing is not on.
+  const on = { tall, full, sheet: full && sheet, spun: spun(), flip: view === 'village' && !!item && item.x > 600 };
+  document.body.className = [view, ...Object.entries(on).flatMap(([name, yes]) => (yes ? name : []))].join(' ');
+  $('grow').textContent = full ? 'Close' : 'Full screen';
+  $('add').textContent = sheet ? 'Hide' : 'Add';
+  $('add').setAttribute('aria-expanded', String(sheet));
+  scene.setAttribute('preserveAspectRatio', full ? 'xMidYMid meet' : 'xMidYMax slice');
   scene.setAttribute('class', STEPS.map((step, i) => (n >= step ? `s${i + 1}` : '')).join(' ') + (tall ? ' tall' : ''));
   scene.setAttribute('viewBox', tall ? '0 0 600 590' : '0 0 1200 560');
   $('live').innerHTML = villagePicture(s, selected, fresh, tall);
@@ -220,12 +233,37 @@ function draw(fresh: string | null = null, keepPanel = false): void {
   }
 }
 
+/** Fills the screen. iPhones have no real full screen for pages, so the page covers itself and the rest is a bonus. */
+function grow(on: boolean): void {
+  if (full === on) return;
+  full = on;
+  sheet = false;
+  selected = null;
+  draw();
+  if (!on) {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    return;
+  }
+  const turn = screen.orientation as ScreenOrientation & { lock?: (to: string) => Promise<void> };
+  document.documentElement
+    .requestFullscreen?.()
+    .then(() => (view === 'village' && matchMedia('(pointer: coarse)').matches ? turn.lock?.('landscape') : undefined))
+    .catch(() => {});
+}
+function showSheet(on: boolean): void {
+  sheet = on;
+  draw();
+}
+
 function place(x: number, y: number): void {
   if (act({ kind: 'place', thing, x, y, text: typed.wish ?? '' }, 'Added. Tap anything in the village to decorate it.')) {
     if (thing === 'wish') typed.wish = '';
     selected = null;
-    draw();
-  } else if (thing === 'wish' && !typed.wish?.trim()) $('wish')?.focus();
+    showSheet(false);
+  } else if (thing === 'wish' && !typed.wish?.trim()) {
+    showSheet(true);
+    $('wish')?.focus();
+  }
 }
 function placeForMe(): void {
   let x = 0;
@@ -249,8 +287,11 @@ function hang(x: number, y: number): void {
   if (act({ kind: 'hang', x, y, ...ornament, text: typed.memory ?? '' }, 'Your ornament is on the tree.')) {
     typed.memory = '';
     seen = null;
-    draw();
-  } else if (!typed.memory?.trim()) $('memory')?.focus();
+    showSheet(false);
+  } else if (!typed.memory?.trim()) {
+    showSheet(true);
+    $('memory')?.focus();
+  }
 }
 function undo(): void {
   const list =
@@ -328,9 +369,14 @@ const BUTTONS: Record<string, () => void> = {
     const y = 140 + Math.random() * 330;
     hang(600 + (Math.random() - 0.5) * (y - 60) * 0.8, y);
   },
+  grow: () => grow(!full),
+  add: () => {
+    selected = null;
+    showSheet(!sheet);
+  },
   done: () => {
     selected = null;
-    draw();
+    showSheet(false);
   },
   clear: () => {
     line = [];
@@ -383,8 +429,11 @@ document.addEventListener('click', (event) => {
   if (run) return run();
   const part = (Object.keys(LOOKS) as (keyof Looks)[]).find((k) => button.id.startsWith(`look-${k}-`));
   if (part) look = { ...look, [part]: button.getAttribute(`data-look-${part}`) };
-  else if (d.thing) thing = d.thing as Thing;
-  else if (d.deco) return void act({ kind: 'deco', on: selected!, add: d.deco as Add }, 'Decorated.');
+  else if (d.thing) {
+    thing = d.thing as Thing;
+    sheet = thing === 'wish';
+    if (full && !sheet) say('Now tap the snow.');
+  } else if (d.deco) return void act({ kind: 'deco', on: selected!, add: d.deco as Add }, 'Decorated.');
   else if (d.cloth || d.motif || d.ink)
     square = { ...(square ?? mine()!.square), ...(d as Partial<{ cloth: Ink; motif: Motif; ink: Ink }>) };
   else if (d.shape) ornament.shape = d.shape as Shape;
@@ -435,15 +484,13 @@ function touch(event: MouseEvent | KeyboardEvent): void {
     event.preventDefault();
     if (hit.dataset.orn) seen = hit.dataset.orn;
     else if (!mine()) return void say('Make your character first.');
-    else if (hit.dataset.item) selected = hit.dataset.item;
-    else if (line.at(-1) !== Number(hit.dataset.star) && line.length < 40) line.push(Number(hit.dataset.star));
+    else if (hit.dataset.item) {
+      selected = hit.dataset.item;
+      sheet = true;
+    } else if (line.at(-1) !== Number(hit.dataset.star) && line.length < 40) line.push(Number(hit.dataset.star));
     const o = s.ornaments.find((x) => x.id === seen);
     say(
-      hit.dataset.orn && o
-        ? `${nameOf(s, o.by)}: “${o.text}”`
-        : hit.dataset.item
-          ? 'Pick a decoration below.'
-          : `${line.length} in your line.`,
+      hit.dataset.orn && o ? `${nameOf(s, o.by)}: “${o.text}”` : hit.dataset.item ? 'Pick a decoration.' : `${line.length} in your line.`,
     );
     return draw();
   }
@@ -468,7 +515,20 @@ function route(): void {
 
 for (const [id, art] of Object.entries(scenery())) $(id).innerHTML = art;
 addEventListener('hashchange', route);
-for (const layout of [narrow, sideways]) layout.addEventListener('change', () => draw());
+narrow.addEventListener('change', () => draw());
+sideways.addEventListener('change', () => {
+  draw();
+  // Turning the phone is enough to get the big village. An open keyboard also makes the screen "sideways", so ignore that.
+  if (!matchMedia('(pointer: coarse)').matches || document.activeElement instanceof HTMLInputElement) return;
+  if (!sideways.matches) grow(false);
+  else if (view === 'village' && mine() && !editing) grow(true);
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') grow(false);
+});
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) grow(false);
+});
 route();
 if (store.live) {
   void sync();
