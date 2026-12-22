@@ -258,13 +258,26 @@ function draw(fresh: string | null = null, keepPanel = false): void {
   }
 }
 
-/** Fills the page, not the browser's own full screen: that one always shows a "how to exit" message, and iPhones lack it. */
+/** Real full screen where the browser has it. Browsers want a tap for this, and iPhones lack it, so the page also covers itself. */
+function fillScreen(): void {
+  const turn = screen.orientation as ScreenOrientation & { lock?: (to: string) => Promise<void> };
+  document.documentElement
+    .requestFullscreen?.()
+    .then(() => {
+      if (!full) return document.exitFullscreen();
+      // Already sideways: leave the rotation free, so turning back closes it.
+      if (view === 'village' && !sideways.matches && matchMedia('(pointer: coarse)').matches) return turn.lock?.('landscape');
+    })
+    .catch(() => {});
+}
 function grow(on: boolean): void {
   if (full === on) return;
   full = on;
   sheet = false;
   selected = null;
   draw();
+  if (on) fillScreen();
+  else if (document.fullscreenElement) void document.exitFullscreen();
 }
 /** In full screen, the words are done, so uncover the picture. */
 function ready(id: string): void {
@@ -573,6 +586,18 @@ sideways.addEventListener('change', () => {
   if (!sideways.matches) grow(false);
   else if (view === 'village' && mine() && !editing) grow(true);
 });
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) grow(false);
+});
+// Turning the phone opens the big village without a tap, so the next tap finishes the job.
+document.addEventListener(
+  'click',
+  (event) => {
+    const target = event.target as Element;
+    if (full && !document.fullscreenElement && !target.closest('#grow, input')) fillScreen();
+  },
+  true,
+);
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') grow(false);
   const input = event.target;
