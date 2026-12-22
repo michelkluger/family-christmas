@@ -4,6 +4,8 @@
 export const FAMILY = 7;
 export const MAX_PEOPLE = 24;
 const MAX_EACH = 40;
+/** Pages drop changes here (see mailbox/worker.ts), and the GitHub Action moves them into data/events.json. */
+export const MAILBOX = 'https://family-art.snowy-lantern-26.workers.dev';
 
 export const LOOKS = {
   skin: { '#f7d7bf': 'Light', '#e0ac84': 'Tan', '#ad7148': 'Brown', '#6d432c': 'Deep' },

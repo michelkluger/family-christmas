@@ -7,6 +7,7 @@ import {
   MOMENTS,
   MOTIFS,
   SHAPES,
+  STARS,
   STEPS,
   THINGS,
   apply,
@@ -61,10 +62,6 @@ const say = (text: string) => ($('status').textContent = text);
 let timer = 0;
 /** Tries a change on your own screen, then queues it for everyone. */
 function act(step: Step, done: string): boolean {
-  if (!store.canAdd()) {
-    say('Open the family link to add things.');
-    return false;
-  }
   if (!store.me) store.setMe(crypto.randomUUID());
   let change: Change;
   try {
@@ -84,14 +81,19 @@ function act(step: Step, done: string): boolean {
 }
 
 async function sync(): Promise<void> {
+  await store.send();
+  await store.hear();
+  update(await store.refresh());
+}
+/** Redraws after news from the family. */
+function update(lost = 0): void {
   const before = s.diary.length;
   const was = JSON.stringify(s);
-  await store.send();
-  const lost = await store.refresh();
   s = replay(store.changes());
   if (lost) say('One of your changes clashed with someone else, so it was left out.');
   else if (s.diary.length > before) say(`${s.diary[0]}.`);
-  if (JSON.stringify(s) !== was) draw();
+  // Rebuilding a field someone is typing in upsets phone keyboards, so leave the panel alone then.
+  if (JSON.stringify(s) !== was) draw(null, document.activeElement instanceof HTMLInputElement);
   else drawSaving();
 }
 
@@ -151,7 +153,6 @@ const PANELS: Record<View, () => string> = {
 };
 
 function panel(): string {
-  if (!store.canAdd()) return '<h2>Just looking</h2><p>To add your own art, open the family link you were sent.</p>';
   if (!mine() || editing) return characterPanel();
   const everyone = s.people.filter((p) => p.id.startsWith('sample-')).length >= 6;
   return (
@@ -164,17 +165,11 @@ function panel(): string {
 }
 
 function drawSaving(): void {
-  const n = store.waitingCount();
   $('saving').textContent =
-    store.problem ||
-    (!store.live
-      ? 'Practice mode, saved only in this browser'
-      : n
-        ? 'Saving. It can take a minute or two to reach everyone.'
-        : 'Everything is saved');
+    store.problem || (!store.live ? 'Practice mode, saved only in this browser' : store.unsent() ? 'Saving...' : 'Everything is saved');
 }
 
-function draw(fresh: string | null = null): void {
+function draw(fresh: string | null = null, keepPanel = false): void {
   const n = s.people.length;
   const focused = document.activeElement;
   const caret = focused instanceof HTMLInputElement ? focused.selectionStart : null;
@@ -193,7 +188,7 @@ function draw(fresh: string | null = null): void {
     .map(([k, l]) => `<a id="nav-${k}" href="#${k}" ${k === view ? 'aria-current="page"' : ''}>${l}</a>`)
     .join('');
   $('count').textContent = n ? `${n} ${n === 1 ? 'person is' : 'people are'} here` : 'Four pictures, waiting for a family';
-  $('panel').innerHTML = panel();
+  if (!keepPanel) $('panel').innerHTML = panel();
   $('moments').innerHTML = MOMENTS[view]
     .map(([at, title, when]) => `<li class="${n >= at ? 'on' : ''}"><b>${title}</b>${when}</li>`)
     .join('');
@@ -213,11 +208,18 @@ function draw(fresh: string | null = null): void {
   }
 }
 
+/** On a phone only part of the picture fits, so slide to x when it is out of sight. */
+function reveal(x: number): void {
+  const box = document.querySelector('.scroll')!;
+  const at = (x / 1200) * box.scrollWidth;
+  if (at < box.scrollLeft + 30 || at > box.scrollLeft + box.clientWidth - 30) box.scrollLeft = at - box.clientWidth / 2;
+}
 function place(x: number, y: number): void {
   if (act({ kind: 'place', thing, x, y, text: typed.wish ?? '' }, 'Added. Tap anything in the village to decorate it.')) {
     if (thing === 'wish') typed.wish = '';
     selected = null;
     draw();
+    reveal(x);
   } else if (thing === 'wish' && !typed.wish?.trim()) $('wish')?.focus();
 }
 function placeForMe(): void {
@@ -243,6 +245,7 @@ function hang(x: number, y: number): void {
     typed.memory = '';
     seen = null;
     draw();
+    reveal(x);
   } else if (!typed.memory?.trim()) $('memory')?.focus();
 }
 function undo(): void {
@@ -288,9 +291,20 @@ async function download(): Promise<void> {
     canvas.width = 2400;
     canvas.height = 1120;
     canvas.getContext('2d')!.drawImage(image, 0, 0);
+    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/png'));
+    if (!blob) throw new Error('No picture');
+    const picture = new File([blob], `family-${view}.png`, { type: 'image/png' });
+    // Phones have no handy downloads folder: open the share sheet, which can save to Photos or send it.
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [picture] })) {
+      try {
+        return await navigator.share({ files: [picture] });
+      } catch (error) {
+        if ((error as Error).name === 'AbortError') return;
+      }
+    }
     const link = document.createElement('a');
-    link.href = canvas.toDataURL('image/png');
-    link.download = `family-${view}.png`;
+    link.href = URL.createObjectURL(blob);
+    link.download = picture.name;
     link.click();
     say('Picture saved to your downloads.');
   } catch {
@@ -391,18 +405,26 @@ document.addEventListener('submit', (event) => {
     return $('name').focus();
   editing = false;
   draw();
-  document.querySelector('.scroll')!.scrollIntoView({ block: 'nearest' });
+  document.querySelector('.stage')!.scrollIntoView();
 });
 
 /** Taps, and Enter or Space, on the pictures. */
 function touch(event: MouseEvent | KeyboardEvent): void {
   if (event instanceof KeyboardEvent && event.key !== 'Enter' && event.key !== ' ') return;
   const target = event.target as Element;
-  const hit = target.closest<SVGElement>('[data-item],[data-orn],[data-star]');
+  const svg = view === 'village' ? scene : board;
+  const p = event instanceof MouseEvent ? new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM()!.inverse()) : null;
+  let hit = target.closest<SVGElement>('[data-item],[data-orn],[data-star]');
+  // Stars are small under a finger, so a tap picks the nearest one. A keyboard "click" has no position.
+  if (view === 'sky' && p && event.detail) {
+    const far = STARS.map(([x, y]) => Math.hypot(x - p.x, y - p.y));
+    const near = Math.min(...far);
+    hit = near < 60 ? $<SVGElement>(`star-${far.indexOf(near)}`) : null;
+  }
   if (hit) {
     event.preventDefault();
     if (hit.dataset.orn) seen = hit.dataset.orn;
-    else if (!mine()) return void say(store.canAdd() ? 'Make your character first.' : 'Open the family link to add things.');
+    else if (!mine()) return void say('Make your character first.');
     else if (hit.dataset.item) selected = hit.dataset.item;
     else if (line.at(-1) !== Number(hit.dataset.star) && line.length < 40) line.push(Number(hit.dataset.star));
     const o = s.ornaments.find((x) => x.id === seen);
@@ -415,9 +437,7 @@ function touch(event: MouseEvent | KeyboardEvent): void {
     );
     return draw();
   }
-  if (!(event instanceof MouseEvent)) return;
-  const svg = view === 'village' ? scene : board;
-  const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
+  if (!p) return;
   if (view === 'village') place(Math.max(0, Math.min(1200, p.x)), Math.max(0, Math.min(560, p.y)));
   else if (target.closest('.hang')) hang(p.x, p.y);
 }
@@ -432,19 +452,24 @@ function route(): void {
   square = null;
   say('');
   draw();
+  center();
+}
+function center(): void {
   const box = document.querySelector('.scroll')!;
   box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2;
 }
 
 for (const [id, art] of Object.entries(scenery())) $(id).innerHTML = art;
 addEventListener('hashchange', route);
+addEventListener('load', center); // the stylesheet can arrive after this script
 route();
 if (store.live) {
   void sync();
-  // Without the key GitHub's copy only changes every few minutes, so look less often.
-  let ticks = 0;
   setInterval(() => {
-    if (document.visibilityState === 'visible' && (store.canAdd() || ++ticks % 6 === 0)) void sync();
-  }, 20_000);
+    if (document.visibilityState === 'visible') void sync();
+  }, 60_000);
+  setInterval(async () => {
+    if (document.visibilityState === 'visible' && (await store.hear())) update();
+  }, 5000);
   document.addEventListener('visibilitychange', () => void (document.visibilityState === 'hidden' ? store.send() : sync()));
 }

@@ -246,7 +246,7 @@ export function treePicture(s: State, seen: string | null): string {
           .join('')
       : ''
   }
-  ${s.ornaments.map((o, i) => `<g id="orn-${i}" data-orn="${o.id}" tabindex="0" role="button" aria-label="${esc(nameOf(s, o.by))}'s ornament" transform="translate(${o.x},${o.y})"><circle r="25" fill="${seen === o.id ? '#fff' : 'transparent'}" opacity=".5"/><path d="M0-28v12" stroke="#ffd267" stroke-width="3"/><g fill="${o.paint}">${SHAPE[o.shape]}</g></g>`).join('')}${crowd(
+  ${s.ornaments.map((o, i) => `<g id="orn-${i}" data-orn="${o.id}" tabindex="0" role="button" aria-label="${esc(nameOf(s, o.by))}'s ornament" transform="translate(${o.x},${o.y})"><circle r="34" fill="transparent"/><circle r="25" fill="${seen === o.id ? '#fff' : 'transparent'}" opacity=".5"/><path d="M0-28v12" stroke="#ffd267" stroke-width="3"/><g fill="${o.paint}">${SHAPE[o.shape]}</g></g>`).join('')}${crowd(
     s.people,
     n > 8 ? 0.8 : 1.15,
     (i) => {

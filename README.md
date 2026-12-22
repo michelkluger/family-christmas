@@ -1,23 +1,32 @@
 # Our Christmas Picture
 
+**Play: https://michelkluger.github.io/family-christmas/**
+
+![The village, with fireworks once seven people have joined](docs/village.png)
+
+| Quilt | Giant tree | Star sky |
+|---|---|---|
+| ![Quilt](docs/quilt.png) | ![Giant tree](docs/tree.png) | ![Star sky](docs/sky.png) |
+
+<img src="docs/phone.png" width="260" alt="The village on a phone">
+
+The people in these pictures are made-up samples.
+
 A family makes four pictures together: a village, a quilt, a tree and a night sky.
 
 **Everything here is public**, including nicknames, wishes and memories, and it stays in the git history. Use nicknames and leave out private details.
 
+Anyone with the page address can add art. There is no login.
+
 ## How saving works
 
-1. The page sends each change as a GitHub issue.
-2. The "Merge family art" Action checks it, adds it to `data/events.json` on `main`, and closes the issue.
-3. Every open page reads `main` again every 20 seconds.
+1. The page drops each change in a small mailbox, a Cloudflare Worker (`mailbox/`). Open pages look there every 5 seconds.
+2. The "Merge family art" Action reads the mailbox every few minutes, checks each change and adds it to `data/events.json` on `main`.
+3. A page that opens later reads `main` plus the last two days of the mailbox.
 
-## Set up
+To deploy the mailbox: `cd mailbox && npx wrangler deploy`, then put its address in `src/rules.ts` and in the `connect-src` line of `site/index.html`.
 
-1. Push this folder to `main` in a **public** GitHub repository.
-2. In Settings > Pages, set Source to **GitHub Actions**. Then run "Publish the page" from the Actions tab.
-3. Make a [fine-grained token](https://github.com/settings/personal-access-tokens/new): **only this repository**, permission **Issues: Read and write**, expiry in early January.
-4. Send the family this link in a private chat: `https://OWNER.github.io/REPO/#key=TOKEN`
-
-Never commit the token. Anyone with the link can add art, and can open or edit issues in this repository as you. To stop it, delete the token.
+GitHub switches scheduled Actions off after 60 days without activity in the repository.
 
 ## Change things
 
