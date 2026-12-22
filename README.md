@@ -12,7 +12,7 @@
 
 The people in these pictures are made-up samples.
 
-A family makes four pictures together: a village, a quilt, a tree and a night sky. Every picture has a full-screen button, and on a phone the village is biggest held sideways.
+A family makes four pictures together: a village, a quilt, a tree and a night sky. In the sky, everyone draws in their own colour. Every picture has a full-screen button, and on a phone the village is biggest held sideways.
 
 **Everything here is public**, including nicknames, wishes and memories, and it stays in the git history. Use nicknames and leave out private details.
 

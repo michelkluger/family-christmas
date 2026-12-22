@@ -1,7 +1,7 @@
-import { fromTall, tallSpot } from '../src/art.ts';
+import { fromTall, glow, starAt, tallSpot } from '../src/art.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LOOKS, MAX_PEOPLE, clean, merge, replay, type Data } from '../src/rules.ts';
+import { LOOKS, MAX_PEOPLE, STARS, clean, merge, replay, type Data } from '../src/rules.ts';
 import { nextVisit } from '../src/samples.ts';
 
 const none: Data = { events: [], rejected: [] };
@@ -91,4 +91,15 @@ test('a tap on the tall village lands where the thing is drawn', () => {
     const [bx, by] = fromTall(...tallSpot(x, y));
     assert.ok(Math.abs(bx - x) < 1 && Math.abs(by - y) < 1, `${x},${y} came back as ${bx},${by}`);
   }
+});
+
+test('stars are far enough apart to tap, in both layouts', () => {
+  for (const tall of [false, true]) {
+    const at = STARS.map((_, i) => starAt(i, tall));
+    at.forEach(([x, y], i) => at.slice(i + 1).forEach(([u, v]) => assert.ok(Math.hypot(x - u, y - v) > 35, `${tall} ${x},${y}`)));
+  }
+});
+test('everyone gets a different colour', () => {
+  const crowd = replay(merge(none, [body(...Array.from({ length: MAX_PEOPLE }, (_, i) => join(`person-${i}`, `P${i}`)))]).events);
+  assert.equal(new Set(crowd.people.map((p) => glow(crowd, p.id))).size, MAX_PEOPLE);
 });

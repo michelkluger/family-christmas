@@ -753,3 +753,10 @@ nav svg {
   font-size: 13px;
   line-height: 1.2;
 }
+.mine {
+  padding: 2px 10px;
+  border-radius: 99px;
+  color: var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+}

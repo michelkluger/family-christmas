@@ -23,7 +23,20 @@ import {
   type State,
   type Thing,
 } from './rules.ts';
-import { esc, fromTall, patch, person, picture, quiltPicture, scenery, skyPicture, starAt, treePicture, villagePicture } from './art.ts';
+import {
+  esc,
+  fromTall,
+  glow,
+  patch,
+  person,
+  picture,
+  quiltPicture,
+  scenery,
+  skyPicture,
+  starAt,
+  treePicture,
+  villagePicture,
+} from './art.ts';
 import { icon, type Icon } from './icons.ts';
 import { nextVisit } from './samples.ts';
 import * as store from './store.ts';
@@ -175,7 +188,7 @@ const PANELS: Record<View, () => string> = {
       ${choices('Shape', 'shape', SHAPES, ornament.shape)}${choices('Colour', 'paint', INKS, ornament.paint)}${field('memory', 'A family memory', 60)}
       <div class="row"><button id="hang">Hang it for me</button><button id="undo">Undo mine</button></div>`;
   },
-  sky: () => `<h2>Draw a constellation</h2><p>Tap stars one by one to join them, then give your shape a name.</p>${field('starname', 'Its name', 24)}
+  sky: () => `<h2>Draw a constellation</h2><p>Tap stars one by one to join them, then give your shape a name. <span class="mine" style="background:${glow(s, store.me)}">Your colour</span></p>${field('starname', 'Its name', 24)}
     <div class="row"><button id="keep">Keep it in the sky</button><button id="clear">Clear my line</button><button id="undo">Undo mine</button></div>`,
 };
 
@@ -226,7 +239,7 @@ function draw(fresh: string | null = null, keepPanel = false): void {
   const preview = square && me ? { ...s, people: s.people.map((p) => (p === me ? { ...p, square: square! } : p)) } : s;
   if (view !== 'village') {
     const [box, markup] =
-      view === 'quilt' ? quiltPicture(preview, tall) : view === 'tree' ? treePicture(s, seen, tall) : skyPicture(s, line, tall);
+      view === 'quilt' ? quiltPicture(preview, tall) : view === 'tree' ? treePicture(s, seen, tall) : skyPicture(s, line, tall, store.me);
     board.setAttribute('viewBox', box);
     board.innerHTML = markup;
   }

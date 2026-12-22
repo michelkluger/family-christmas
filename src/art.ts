@@ -26,7 +26,7 @@ export function fromTall(x: number, y: number): [number, number] {
 }
 export function starAt(i: number, tall: boolean): [number, number] {
   const [x, y] = STARS[i]!;
-  return !tall ? [x, y] : x > 620 ? [x - 580, y + 280] : [x - 50, y - 30];
+  return !tall ? [x, y] : x > 620 ? [x - 580, y + 430] : [x - 50, y + 70];
 }
 /** Rows of 8, for the tall layout. */
 const rows =
@@ -314,35 +314,35 @@ export function treePicture(s: State, seen: string | null, tall: boolean): Pictu
   )}`;
   return [tall ? `330 0 540 ${high}` : '0 0 1200 560', markup];
 }
-export function skyPicture(s: State, line: number[], tall: boolean): Picture {
+/** Everyone's own line colour. Steps of 137.5 degrees keep neighbours far apart. */
+export const glow = (s: State, who: string) => `hsl(${(s.people.findIndex((p) => p.id === who) * 137.5 + 45) % 360}, 95%, 78%)`;
+export function skyPicture(s: State, line: number[], tall: boolean, me: string): Picture {
   const n = s.people.length;
   const lit = new Set([...s.sky.flatMap((c) => c.pts), ...line]),
     pl = (p: number[]) => p.map((i) => starAt(i, tall).join()).join(' ');
-  const [wide, high] = tall ? [600, 785 + extraRows(n)] : [1200, 560];
-  const [mx, my, mr] = tall ? [38, 395, 26] : [930, 52, 30];
+  const [wide, high] = tall ? [600, 935 + extraRows(n)] : [1200, 560];
+  const [mx, my, mr] = tall ? [38, 545, 26] : [930, 52, 30];
   const label = (c: State['sky'][number]) => {
     const middle = c.pts.reduce((a, i) => a + starAt(i, tall)[0], 0) / c.pts.length;
     const half = tall ? c.name.length * 6.5 + 8 : 0;
     return Math.max(half, Math.min(wide - half, middle));
   };
-  const markup = `<rect width="${wide}" height="${high}" fill="url(#sky)"/><g fill="#f3faf6" opacity=".45">${Array.from({ length: 90 }, (_, i) => `<circle cx="${(i * 197) % wide}" cy="${(i * 83) % (high - 140)}" r="1.2"/>`).join('')}</g>
+  const top = tall ? 0 : 70; // the wide sky starts above zero
+  const at: (i: number) => [number, number] = tall
+    ? rows(n, 300, 918)
+    : (i) => {
+        const j = i % 12;
+        return [(i < 12 ? 600 : 643) + (j % 2 ? -1 : 1) * Math.ceil(j / 2) * (n > 8 ? 87 : 100), i < 12 ? 535 : 480];
+      };
+  const markup = `<rect y="${-top}" width="${wide}" height="${high + top}" fill="url(#sky)"/><g fill="#f3faf6" opacity=".45">${Array.from({ length: 90 }, (_, i) => `<circle cx="${(i * 197) % wide}" cy="${((i * 187) % (high + top - 140)) - top}" r="1.2"/>`).join('')}</g>
   <circle cx="${mx}" cy="${my}" r="${mr}" fill="#fbf3dc"/>${n < STEPS[1] ? `<circle cx="${mx - 10 - (n * 24) / STEPS[1]}" cy="${my - 8}" r="${mr}" fill="${tall ? '#30706f' : '#143f4a'}"/>` : ''}
   ${n >= STEPS[0] ? `<g transform="translate(${tall ? -150 : 0})"><path d="M300 40l-90 34M700 30l-70 26" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="210" cy="74" r="5" fill="#fff"/><circle cx="630" cy="56" r="5" fill="#fff"/></g>` : ''}
   ${n >= FAMILY && s.sky.length > 1 ? `<polyline points="${pl(s.sky.map((c) => c.pts[0]!))}" fill="none" stroke="#ffd267" stroke-width="3" stroke-dasharray="3 9" stroke-linecap="round"/>` : ''}
-  ${s.sky.map((c) => `<polyline points="${pl(c.pts)}" fill="none" stroke="#a8f5c4" stroke-width="3" stroke-linejoin="round"/><text x="${label(c)}" y="${Math.max(...c.pts.map((i) => starAt(i, tall)[1])) + 30}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="${tall ? 22 : 17}" fill="#f3faf6">${esc(c.name)}</text>`).join('')}
-  <polyline points="${pl(line)}" fill="none" stroke="#ffd267" stroke-width="4"/>
-  ${STARS.map((_, i) => `<g id="star-${i}" data-star="${i}" tabindex="0" role="button" aria-label="Star ${i + 1}" transform="translate(${starAt(i, tall).join()})"><circle r="26" fill="transparent"/><path d="${star(lit.has(i) ? 12 : 8)}" fill="${line.includes(i) ? '#ffd267' : '#fff'}"/></g>`).join('')}
-  <path d="${tall ? `M0 700Q150 670 310 690T600 685V${high}H0z` : 'M0 470Q300 400 620 455T1200 440V560H0z'}" fill="#d5ebe6"/>${crowd(
-    s.people,
-    tall ? 0.78 : 0.95,
-    tall
-      ? rows(n, 300, 768)
-      : (i) => {
-          const j = i % 12;
-          return [(i < 12 ? 600 : 643) + (j % 2 ? -1 : 1) * Math.ceil(j / 2) * (n > 8 ? 87 : 100), i < 12 ? 535 : 480];
-        },
-  )}`;
-  return [`0 0 ${wide} ${high}`, markup];
+  ${s.sky.map((c) => `<polyline points="${pl(c.pts)}" fill="none" stroke="${glow(s, c.by)}" stroke-width="4" stroke-linejoin="round"/><text x="${label(c)}" y="${Math.max(...c.pts.map((i) => starAt(i, tall)[1])) + 30}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="700" font-size="${tall ? 22 : 18}" fill="${glow(s, c.by)}" stroke="#143f4a" stroke-width="4" paint-order="stroke">${esc(c.name)}</text>`).join('')}
+  <polyline points="${pl(line)}" fill="none" stroke="${glow(s, me)}" stroke-width="5"/>
+  ${STARS.map((_, i) => `<g id="star-${i}" data-star="${i}" tabindex="0" role="button" aria-label="Star ${i + 1}" transform="translate(${starAt(i, tall).join()})"><circle r="26" fill="transparent"/><path d="${star(lit.has(i) ? 12 : 8)}" fill="${line.includes(i) ? glow(s, me) : '#fff'}"/></g>`).join('')}
+  <path d="${tall ? `M0 850Q150 820 310 840T600 835V${high}H0z` : 'M0 470Q300 400 620 455T1200 440V560H0z'}" fill="#d5ebe6"/>${s.people.map((p, i) => `<ellipse cx="${at(i)[0]}" cy="${at(i)[1]}" rx="${tall ? 27 : 33}" ry="8" fill="${glow(s, p.id)}" stroke="#143f4a" stroke-width="1.5"/>`).join('')}${crowd(s.people, tall ? 0.78 : 0.95, at)}`;
+  return [`0 ${-top} ${wide} ${high + top}`, markup];
 }
 
 // Scenery that never changes, drawn once
