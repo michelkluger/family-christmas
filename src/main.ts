@@ -12,8 +12,10 @@ import {
   THINGS,
   apply,
   clean,
+  lakeOpen,
   nameOf,
   replay,
+  skates,
   type Add,
   type Change,
   type Ink,
@@ -201,7 +203,7 @@ function panel(): string {
     (store.live
       ? ''
       : `<h2>See it grow</h2><p>Practice mode: sample visitors stand in for your family.</p><div class="row"><button class="go" id="visit" ${everyone ? 'disabled' : ''}>${everyone ? 'Everyone is here' : 'Next family member visits'}</button></div>`) +
-    `<h2>You</h2><div class="row"><button id="edit">Change my look</button></div>`
+    `<h2>You</h2><div class="row"><button id="edit">Change my look</button>${lakeOpen(s) ? `<button id="skate">${skates(s, mine()!) ? 'Leave the lake' : 'Go skating'}</button>` : ''}</div>`
   );
 }
 
@@ -468,6 +470,10 @@ const BUTTONS: Record<string, () => void> = {
     typed.name = name;
     editing = true;
     draw();
+  },
+  skate: () => {
+    const ice = !skates(s, mine()!);
+    act({ kind: 'skate', ice }, ice ? 'You are skating on the lake.' : 'You are back on the snow.');
   },
   sew: () => {
     const q = square;

@@ -5,6 +5,7 @@ import {
   STEPS,
   THINGS,
   nameOf,
+  skates,
   type Add,
   type Looks,
   type Motif,
@@ -97,10 +98,32 @@ const crowd = (people: Person[], scale: number, spot: (i: number) => [number, nu
     .sort((a, b) => a.at[1] - b.at[1])
     .map(({ p, at }) => `<g transform="translate(${at.join()}) scale(${scale})" pointer-events="none">${person(p)}</g>`)
     .join('');
+/** Everyone's own place on the ice, in the order they joined. */
 const SKATERS: [number, number][] = [
+  [890, 432],
   [800, 455],
   [890, 485],
   [975, 458],
+  [745, 470],
+  [1035, 470],
+  [830, 490],
+  [955, 492],
+  [810, 430],
+  [970, 430],
+  [850, 468],
+  [930, 468],
+  [770, 488],
+  [1010, 488],
+  [850, 445],
+  [930, 447],
+  [770, 440],
+  [1010, 440],
+  [860, 505],
+  [920, 505],
+  [850, 415],
+  [930, 415],
+  [890, 455],
+  [890, 510],
 ];
 const pets: Record<Looks['pet'], string> = {
   none: '',
@@ -185,7 +208,6 @@ const SHAPE: Record<Shape, string> = {
 const scale = (y: number) => 0.65 + ((y - 300) / 260) * 0.6;
 
 export function villagePicture(s: State, selected: string | null, fresh: string | null, tall: boolean): string {
-  const skating = s.people.length >= STEPS[1];
   const at = (x: number, y: number) => (tall ? tallSpot(x, y) : [x, y]);
   const size = (y: number) => scale(y) * (tall ? 0.85 : 1) * (s.people.length > 10 ? 1 : 1.25);
   const things = s.items.map((i): [number, string] => [
@@ -194,8 +216,8 @@ export function villagePicture(s: State, selected: string | null, fresh: string 
   ]);
   const names: string[] = []; // drawn last, so a house in front never hides one
   const folk = s.people.map((p, i): [number, string] => {
-    const ice = skating ? SKATERS[i - 1] : undefined;
-    const [x, y] = ice ?? SPOTS[i]!;
+    const ice = skates(s, p);
+    const [x, y] = (ice ? SKATERS : SPOTS)[i]!;
     const wrap = (inner: string) =>
       `<g transform="translate(${at(x, y).join()}) scale(${size(y) * 0.8})" pointer-events="none"><g class="${ice ? 'skate' : ''}" style="animation-delay:-${i * 2}s">${inner}</g></g>`;
     names.push(

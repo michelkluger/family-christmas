@@ -1,7 +1,7 @@
 import { fromTall, glow, starAt, tallSpot } from '../src/art.ts';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LOOKS, MAX_PEOPLE, STARS, clean, merge, replay, type Data } from '../src/rules.ts';
+import { LOOKS, MAX_PEOPLE, STARS, clean, merge, replay, skates, type Data } from '../src/rules.ts';
 import { nextVisit } from '../src/samples.ts';
 
 const none: Data = { events: [], rejected: [] };
@@ -98,6 +98,18 @@ test('stars are far enough apart to tap, in both layouts', () => {
     const at = STARS.map((_, i) => starAt(i, tall));
     at.forEach(([x, y], i) => at.slice(i + 1).forEach(([u, v]) => assert.ok(Math.hypot(x - u, y - v) > 35, `${tall} ${x},${y}`)));
   }
+});
+test('people choose whether to skate, and a new look keeps the choice', () => {
+  const crowd = ['ana1', 'bob1', 'cat1', 'dan1', 'eve1'].map((id) => join(id, id));
+  const skate = (who: string, ice: unknown) => ({ id: `skate-${who}`, who, kind: 'skate', ice });
+  const skaters = (...list: unknown[]) => {
+    const s = replay(merge(none, [body(...list)]).events);
+    return s.people.filter((p) => skates(s, p)).map((p) => p.id);
+  };
+  assert.deepEqual(skaters(...crowd), ['bob1', 'cat1', 'dan1']);
+  assert.deepEqual(skaters(...crowd, skate('ana1', true), skate('bob1', false), { ...join('ana1', 'Ana'), id: 'look-2' }), ['ana1', 'cat1', 'dan1']);
+  assert.deepEqual(skaters(...crowd.slice(0, 4), skate('ana1', true)), []);
+  assert.deepEqual(merge(none, [body(...crowd, skate('ana1', 'yes'))]).rejected, ['skate-ana1']);
 });
 test('everyone gets a different colour', () => {
   const crowd = replay(merge(none, [body(...Array.from({ length: MAX_PEOPLE }, (_, i) => join(`person-${i}`, `P${i}`)))]).events);

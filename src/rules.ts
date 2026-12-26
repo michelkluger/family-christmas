@@ -82,6 +82,7 @@ export type Change = { id: string; who: string } & (
   | { kind: 'square'; cloth: Ink; motif: Motif; ink: Ink }
   | { kind: 'hang'; x: number; y: number; shape: Shape; paint: Ink; text: string }
   | { kind: 'draw'; pts: number[]; name: string }
+  | { kind: 'skate'; ice: boolean }
   | { kind: 'undo'; on: string }
 );
 export interface Data {
@@ -89,7 +90,7 @@ export interface Data {
   rejected: string[];
 }
 
-export type Person = Looks & { id: string; name: string; square: { cloth: Ink; motif: Motif; ink: Ink } };
+export type Person = Looks & { id: string; name: string; square: { cloth: Ink; motif: Motif; ink: Ink }; ice?: boolean };
 export interface Item {
   id: string;
   by: string;
@@ -332,6 +333,9 @@ export function clean(input: unknown): Change {
       if (new Set(pts).size < 2) throw new Error('Join at least 2 stars first.');
       return { ...base, kind: 'draw', pts: pts as number[], name: words(raw.name, 24, 'Give it a name first.') };
     }
+    case 'skate':
+      if (typeof raw.ice !== 'boolean') throw new Error('On the ice or off it?');
+      return { ...base, kind: 'skate', ice: raw.ice };
     case 'undo':
       return { ...base, kind: 'undo', on: ident(raw.on) };
     default:
@@ -341,6 +345,9 @@ export function clean(input: unknown): Change {
 
 export const emptyState = (): State => ({ people: [], items: [], ornaments: [], sky: [], diary: [] });
 export const nameOf = (s: State, id: string) => s.people.find((p) => p.id === id)?.name ?? 'Someone';
+export const lakeOpen = (s: State) => s.people.length >= STEPS[1];
+/** Until someone chooses, the 2nd, 3rd and 4th to join skate, so the lake is never empty when it opens. */
+export const skates = (s: State, p: Person) => lakeOpen(s) && (p.ice ?? [1, 2, 3].includes(s.people.indexOf(p)));
 const onLake = (x: number, y: number) => ((x - 890) / 195) ** 2 + ((y - 460) / 58) ** 2 < 1;
 const nearFire = (x: number, y: number) => Math.hypot(x - 480, (y - 430) * 2) < 60;
 
@@ -407,6 +414,10 @@ export function apply(s: State, c: Change): void {
     case 'draw':
       s.sky.push({ id, by: who, pts: c.pts, name: c.name });
       note(`${me.name} drew ${c.name}`);
+      break;
+    case 'skate':
+      me.ice = c.ice;
+      note(`${me.name} ${c.ice ? 'went skating' : 'left the lake'}`);
       break;
     case 'undo': {
       const list = [s.items, s.ornaments, s.sky].find((l) => l.some((o) => o.id === c.on));
