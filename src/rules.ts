@@ -8,9 +8,9 @@ const MAX_EACH = 40;
 export const MAILBOX = 'https://family-art.snowy-lantern-26.workers.dev';
 
 export const LOOKS = {
+  // Saved people point at these by their codes, so only ever add; never change or remove one.
   skin: { '#f7d7bf': 'Light', '#e0ac84': 'Tan', '#ad7148': 'Brown', '#6d432c': 'Deep' },
   hair: { short: 'Short', long: 'Long', curly: 'Curly', bun: 'Bun' },
-  // Saved people point at these by colour code, so only ever add; never change or remove one.
   tint: {
     '#2c211e': 'Black',
     '#7c4a2a': 'Brown',
@@ -24,7 +24,18 @@ export const LOOKS = {
     '#2f7d4f': 'Green',
   },
   hat: { santa: 'Santa hat', beanie: 'Beanie', muffs: 'Earmuffs', none: 'No hat' },
-  sweater: { '#c4262e': 'Red', '#2f7d4f': 'Green', '#e9a93a': 'Gold', '#3c6fb0': 'Blue' },
+  sweater: {
+    '#c4262e': 'Red',
+    '#2f7d4f': 'Green',
+    '#e9a93a': 'Gold',
+    '#3c6fb0': 'Blue',
+    '#cf6a2e': 'Orange',
+    '#e77fa8': 'Pink',
+    '#8054b0': 'Purple',
+    '#25616b': 'Teal',
+    '#7d1f35': 'Burgundy',
+    '#3a3f47': 'Charcoal',
+  },
   pet: { cat: 'Cat', dog: 'Dog', robin: 'Robin', none: 'Just me' },
 } as const;
 export const THINGS = { tree: 'Tree', house: 'House', snowman: 'Snowman', lantern: 'Lantern', wish: 'Wish' } as const;
@@ -55,6 +66,12 @@ const SWEATER_CLOTH: Record<Looks['sweater'], Ink> = {
   '#2f7d4f': '#1f5c3c',
   '#e9a93a': '#ffd267',
   '#3c6fb0': '#3c6fb0',
+  '#cf6a2e': '#ffd267',
+  '#e77fa8': '#f2a3b0',
+  '#8054b0': '#3c6fb0',
+  '#25616b': '#25616b',
+  '#7d1f35': '#c4262e',
+  '#3a3f47': '#25616b',
 };
 
 /** One thing somebody did. The database is a list of these. */
