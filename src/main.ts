@@ -172,7 +172,8 @@ const PANELS: Record<View, () => string> = {
               `<button id="deco-${k}" class="pic" data-deco="${k}" aria-label="Add ${l.toLowerCase()}" title="Add ${l.toLowerCase()}" ${item.adds.some((a) => a.add === k) ? 'disabled' : ''}>${picture('deco', k, look)}<span>${l}</span></button>`,
           )
           .join('')}<button id="done">Done</button></div>`;
-    return `<h2>Add something</h2><p>Pick one, then tap the snow. Tap a thing to decorate it.</p>
+    const lake = lakeOpen(s) ? `<div class="row"><button class="go" id="skate">${skates(s, mine()!) ? 'Leave the lake' : 'Go skating'}</button></div>` : '';
+    return `${lake}<h2>Add something</h2><p>Pick one, then tap the snow. Tap a thing to decorate it.</p>
       <div class="row">${Object.entries(THINGS)
         .map(([k, l]) => choice('thing', k, l, thing === k))
         .join('')}</div>
@@ -203,7 +204,7 @@ function panel(): string {
     (store.live
       ? ''
       : `<h2>See it grow</h2><p>Practice mode: sample visitors stand in for your family.</p><div class="row"><button class="go" id="visit" ${everyone ? 'disabled' : ''}>${everyone ? 'Everyone is here' : 'Next family member visits'}</button></div>`) +
-    `<h2>You</h2><div class="row"><button id="edit">Change my look</button>${lakeOpen(s) ? `<button id="skate">${skates(s, mine()!) ? 'Leave the lake' : 'Go skating'}</button>` : ''}</div>`
+    `<h2>You</h2><div class="row"><button id="edit">Change my look</button></div>`
   );
 }
 
@@ -473,7 +474,7 @@ const BUTTONS: Record<string, () => void> = {
   },
   skate: () => {
     const ice = !skates(s, mine()!);
-    act({ kind: 'skate', ice }, ice ? 'You are skating on the lake.' : 'You are back on the snow.');
+    if (act({ kind: 'skate', ice }, ice ? 'You are skating on the lake.' : 'You are back on the snow.')) showSheet(false);
   },
   sew: () => {
     const q = square;
