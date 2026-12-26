@@ -37,7 +37,24 @@
 {"id":"26e72d12-caa2-4bea-bca1-ffa1592d1f5e","who":"c1a56df5-daa1-4e4d-8d57-64cf8537ce90","kind":"join","name":"Michel","skin":"#e0ac84","hair":"short","tint":"#7c4a2a","hat":"santa","sweater":"#2f7d4f","pet":"cat"},
 {"id":"fc9ef540-e8c3-4f2c-9760-7844f817740d","who":"c1a56df5-daa1-4e4d-8d57-64cf8537ce90","kind":"join","name":"Michel","skin":"#e0ac84","hair":"short","tint":"#7c4a2a","hat":"santa","sweater":"#e9a93a","pet":"cat"},
 {"id":"6ca5378b-cc5f-48d5-a80a-0d084c7a0dd6","who":"31a817a2-68c7-4d4d-822a-edc537c225a2","kind":"square","cloth":"#c4262e","motif":"heart","ink":"#ffffff"},
-{"id":"a3014f30-505e-4cee-95a7-28a3780742b8","who":"31a817a2-68c7-4d4d-822a-edc537c225a2","kind":"draw","pts":[64,63,12,58,36,15,64],"name":"Poisson"}
+{"id":"a3014f30-505e-4cee-95a7-28a3780742b8","who":"31a817a2-68c7-4d4d-822a-edc537c225a2","kind":"draw","pts":[64,63,12,58,36,15,64],"name":"Poisson"},
+{"id":"85a9ec7f-6142-44cb-a12f-a3a1189c10b9","who":"eccd54c3-13e3-4cde-b99d-12f03fafc432","kind":"join","name":"Pita","skin":"#e0ac84","hair":"curly","tint":"#7c4a2a","hat":"santa","sweater":"#2f7d4f","pet":"robin"},
+{"id":"c24f5a61-4bb7-46cf-875e-f5254333d498","who":"31a817a2-68c7-4d4d-822a-edc537c225a2","kind":"deco","on":"313418ba-4b1d-483e-9967-dd6f4f9a1801","add":"star"},
+{"id":"80308e4c-8fad-4523-ab5b-8a1deb96badc","who":"31a817a2-68c7-4d4d-822a-edc537c225a2","kind":"deco","on":"313418ba-4b1d-483e-9967-dd6f4f9a1801","add":"bow"},
+{"id":"e01ed23e-d637-4b91-b9b0-ce0229c0a60e","who":"31a817a2-68c7-4d4d-822a-edc537c225a2","kind":"deco","on":"313418ba-4b1d-483e-9967-dd6f4f9a1801","add":"lights"},
+{"id":"c94458f4-7a7e-4424-9668-b9c6dec53596","who":"31a817a2-68c7-4d4d-822a-edc537c225a2","kind":"deco","on":"aecf0954-68f9-4748-8a24-09420565a704","add":"lights"},
+{"id":"f5cefdc7-8cad-4589-8969-001a35de6dde","who":"31a817a2-68c7-4d4d-822a-edc537c225a2","kind":"deco","on":"8042a12e-4095-4f5a-81bd-02d8551c7aea","add":"star"},
+{"id":"25cf49d6-3f9d-49c0-910f-52559966001b","who":"31a817a2-68c7-4d4d-822a-edc537c225a2","kind":"deco","on":"aecf0954-68f9-4748-8a24-09420565a704","add":"star"},
+{"id":"175a40a7-1060-42d1-b932-1b2fd7356e98","who":"31a817a2-68c7-4d4d-822a-edc537c225a2","kind":"deco","on":"41c8a411-8963-451b-b6d9-283e24e4e7e4","add":"star"},
+{"id":"48955c1e-c689-4e5b-bed6-7bcbf9747350","who":"31a817a2-68c7-4d4d-822a-edc537c225a2","kind":"deco","on":"home-eccd54c3-13e3-4cde-b99d-12f03fafc432","add":"lights"},
+{"id":"a149a2c6-19e3-4764-a2a7-a0722b8bf116","who":"31a817a2-68c7-4d4d-822a-edc537c225a2","kind":"deco","on":"c77b239f-0e2a-4e95-90c3-1d74f86a284d","add":"star"},
+{"id":"bae0d2bb-6bf2-4ffb-a51a-30996254c6fa","who":"31a817a2-68c7-4d4d-822a-edc537c225a2","kind":"deco","on":"33c0a795-d027-4562-9fd9-6a61f6d86bba","add":"bow"},
+{"id":"2d649916-36a1-4d54-b509-ca4d76522c2f","who":"31a817a2-68c7-4d4d-822a-edc537c225a2","kind":"deco","on":"8e73bc4c-9fc1-4e4a-a6ac-7bf5d0b53b55","add":"lights"},
+{"id":"85d6c006-515a-4cbc-a305-ac902e02f29a","who":"31a817a2-68c7-4d4d-822a-edc537c225a2","kind":"deco","on":"home-31a817a2-68c7-4d4d-822a-edc537c225a2","add":"star"},
+{"id":"1c2c8d7d-dca5-467f-a87b-b25c77dfb918","who":"eccd54c3-13e3-4cde-b99d-12f03fafc432","kind":"deco","on":"d039263c-7259-4be9-aa2a-6404e2574a3e","add":"lights"},
+{"id":"3f785b51-1442-4c53-b1fb-467180d7b3c6","who":"eccd54c3-13e3-4cde-b99d-12f03fafc432","kind":"deco","on":"8042a12e-4095-4f5a-81bd-02d8551c7aea","add":"bow"},
+{"id":"28932072-5cf1-4b1a-83f2-c3d3ff36525b","who":"eccd54c3-13e3-4cde-b99d-12f03fafc432","kind":"deco","on":"aecf0954-68f9-4748-8a24-09420565a704","add":"bow"},
+{"id":"4d8698f2-177c-4a28-a67d-40fc4a414bbd","who":"eccd54c3-13e3-4cde-b99d-12f03fafc432","kind":"place","thing":"snowman","x":882,"y":402,"text":""}
 ],
 "rejected": [
 "setup-check-1"
