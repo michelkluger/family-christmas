@@ -10,7 +10,19 @@ export const MAILBOX = 'https://family-art.snowy-lantern-26.workers.dev';
 export const LOOKS = {
   skin: { '#f7d7bf': 'Light', '#e0ac84': 'Tan', '#ad7148': 'Brown', '#6d432c': 'Deep' },
   hair: { short: 'Short', long: 'Long', curly: 'Curly', bun: 'Bun' },
-  tint: { '#2c211e': 'Black', '#7c4a2a': 'Brown', '#e0b358': 'Blond', '#c9d0d0': 'Silver' },
+  // Saved people point at these by colour code, so only ever add; never change or remove one.
+  tint: {
+    '#2c211e': 'Black',
+    '#7c4a2a': 'Brown',
+    '#8e3b22': 'Auburn',
+    '#cf6a2e': 'Ginger',
+    '#e0b358': 'Blond',
+    '#c9d0d0': 'Silver',
+    '#e77fa8': 'Pink',
+    '#8054b0': 'Purple',
+    '#3c6fb0': 'Blue',
+    '#2f7d4f': 'Green',
+  },
   hat: { santa: 'Santa hat', beanie: 'Beanie', muffs: 'Earmuffs', none: 'No hat' },
   sweater: { '#c4262e': 'Red', '#2f7d4f': 'Green', '#e9a93a': 'Gold', '#3c6fb0': 'Blue' },
   pet: { cat: 'Cat', dog: 'Dog', robin: 'Robin', none: 'Just me' },
