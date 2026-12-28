@@ -103,7 +103,11 @@
 {"id":"e84c4581-a974-403a-83de-6706ce6169d8","who":"cff093ee-392e-483d-a069-7acdf99e80ff","kind":"join","name":"Apo","skin":"#e0ac84","hair":"curly","tint":"#7c4a2a","hat":"santa","sweater":"#e77fa8","pet":"robin"},
 {"id":"2ec24fba-7ca0-4fad-b205-30186be01f7f","who":"fa3dd7fc-8dde-4999-8e58-5c5685eafe92","kind":"skate","ice":true},
 {"id":"dc896959-076a-4e3e-a6ed-7a4b3c76f1a9","who":"fa3dd7fc-8dde-4999-8e58-5c5685eafe92","kind":"join","name":"Domi","skin":"#f7d7bf","hair":"long","tint":"#cf6a2e","hat":"muffs","sweater":"#25616b","pet":"cat"},
-{"id":"77a77236-a927-44cf-9eb5-34e14d10355b","who":"fa3dd7fc-8dde-4999-8e58-5c5685eafe92","kind":"square","cloth":"#25616b","motif":"heart","ink":"#ffffff"}
+{"id":"77a77236-a927-44cf-9eb5-34e14d10355b","who":"fa3dd7fc-8dde-4999-8e58-5c5685eafe92","kind":"square","cloth":"#25616b","motif":"heart","ink":"#ffffff"},
+{"id":"9dc6b0f7-d252-4fa1-ba47-f8d546ce30b6","who":"fa3dd7fc-8dde-4999-8e58-5c5685eafe92","kind":"square","cloth":"#3c6fb0","motif":"heart","ink":"#ffffff"},
+{"id":"1a50e63a-9558-49af-a20d-e0326d1645ec","who":"fa3dd7fc-8dde-4999-8e58-5c5685eafe92","kind":"place","thing":"tree","x":1088,"y":525,"text":""},
+{"id":"19a42a4a-40d1-46eb-8ce5-ad91263ede1b","who":"fa3dd7fc-8dde-4999-8e58-5c5685eafe92","kind":"undo","on":"1a50e63a-9558-49af-a20d-e0326d1645ec"},
+{"id":"6ca2d6bc-e89b-433d-ac1c-bd7b2482d886","who":"fa3dd7fc-8dde-4999-8e58-5c5685eafe92","kind":"undo","on":"7a398402-92b0-428f-862c-036a529c2eb4"}
 ],
 "rejected": [
 "setup-check-1"
